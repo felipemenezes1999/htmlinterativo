@@ -101,6 +101,22 @@
   #startBtn:active{background:var(--btn-press);transform:scale(.98)}
   #startBtn:focus-visible{outline:2px solid #fff;outline-offset:3px}
 
+  /* ---------- BOLINHA ---------- */
+  #ball{
+    position:fixed;left:-14px;top:-14px;padding:14px;   /* área de toque maior que o desenho */
+    z-index:6;touch-action:none;cursor:grab;will-change:transform;
+    transition:opacity .5s ease;
+    animation:ballIn 1s ease .9s backwards;
+  }
+  #ball.held{cursor:grabbing}
+  #ball.gone{opacity:0;pointer-events:none}
+  #ball canvas{display:block;image-rendering:pixelated;image-rendering:crisp-edges}
+  #ball canvas.wobble{animation:wobble .9s ease}
+  #ball canvas.shake{animation:shake .3s ease}
+  @keyframes ballIn{from{opacity:0}to{opacity:1}}
+  @keyframes wobble{0%,100%{transform:rotate(0)}25%{transform:rotate(-14deg)}50%{transform:rotate(10deg)}75%{transform:rotate(-5deg)}}
+  @keyframes shake{0%,100%{transform:translate(0)}25%{transform:translate(-3px,1px)}50%{transform:translate(3px,-1px)}75%{transform:translate(-2px,0)}}
+
   /* ---------- CENA SEGUINTE (provisória) ---------- */
   #next p{font-size:20px;text-align:center;line-height:1.5;opacity:.9}
   #next small{display:block;margin-top:10px;font-size:14px;opacity:.5}
@@ -133,6 +149,9 @@
   <small>(as próximas cenas entram nesta parte)</small>
   <button id="again" type="button">↺ Ver de novo</button>
 </section>
+
+<!-- bolinha de brinquedo (arrastar com o dedo ou o mouse) -->
+<div id="ball" aria-label="Bolinha de brinquedo"><canvas></canvas></div>
 
 <div id="debug"></div>
 
@@ -178,7 +197,7 @@ const PAL_KITTEN = {         // gatinha branca de olhos verdes
 const G = s => s.trim().split('\n').map(r => r.trim());
 
 /* ---------- gato adulto (tela 36 x 27) ---------- */
-const A_W = 36, A_H = 27;
+const A_W = 36, A_OFF = 10, A_H = 27 + A_OFF;   // A_OFF: linhas extras no topo (pose em pé)
 const A = {
   head: G(`
     .B.........B.
@@ -318,6 +337,36 @@ const A = {
     .PPPP
     PPPPP
   `),
+  torsoUp: G(`
+    ..BBBB..
+    .BBBBBB.
+    BBBBBBCC
+    BBBBBCCC
+    BBBBBCCC
+    BBBBBCCC
+    BBBBBCCC
+    BBBBBCCC
+    .BBBBCC.
+  `),
+  pawUp: G(`
+    ...PPP
+    ..PPPP
+    ..SBBS
+    ..SBBS
+    .SBBS.
+    .SBBS.
+    .SBBS.
+    SBBS..
+    SBBS..
+    SBBS..
+    SBB...
+    SBB...
+  `),
+  pawSwat: G(`
+    .BBBBPP
+    SBBBBPP
+    SBB....
+  `),
   tailLeap: G(`
     BB......
     BBB.....
@@ -337,10 +386,11 @@ const A_EYES = {
   meh:    ['DDD','KYY'],   // olhar entediado para a esquerda (ignorando a gatinha)
   sleepy: ['DDD','YKY'],   // sonolento
   wink:   { l: ['BBB','DDD'], r: ['DDD','KYY'] },  // abre um olho só
+  up:     ['YKY','YYY'],   // olhando para cima
 };
 
 /* ---------- gatinha (tela 26 x 20) ---------- */
-const K_W = 26, K_H = 20;
+const K_W = 26, K_OFF = 7, K_H = 20 + K_OFF;
 const K = {
   head: G(`
     .W.......W.
@@ -514,6 +564,38 @@ const K = {
     WWW
     wWW
   `),
+  reachBody: G(`
+    ..WWWWWW
+    .WWWWWWW
+    .WWWWWWW
+    .WWWWWW.
+    .WWWWWW.
+    WWWWWWW.
+    WWWWWWWW
+    WWWWWWWW
+    WWWWWWWW
+    WWWWWWWW
+    WWWWWWWW
+    WWWWwWWW
+    WWWWwWWW
+    .WWWwWWW
+    .WWWWWWW
+    .WWWWWWWW
+    ..WWWWWWW
+  `),
+  pawUp: G(`
+    ..wII
+    ..WWW
+    ..WWW
+    ..WWW
+    .WWW.
+    .WWW.
+    .WWW.
+    WWW..
+    WWW..
+    WW...
+    WW...
+  `),
   tailPuff: G(`
     .WW.
     WWW.
@@ -530,6 +612,7 @@ const K_EYES = {
   left:  ['KGG','KGG'],
   happy: ['WKW','KWK'],   // ^ ^
   closed:['WWW','KKK'],
+  up:    ['GKG','GGG'],     // olhando para cima
 };
 
 /* listras procedurais do tigrado */
@@ -562,8 +645,13 @@ function drawGrid(ctx, s, grid, ox, oy, pal, opt = {}) {
 
 /* ---------- poses do gato adulto ---------- */
 function renderAdult(ctx, s, st) {
-  const pal = PAL_ADULT;
   ctx.clearRect(0, 0, A_W * s, A_H * s);
+  ctx.save(); ctx.translate(0, A_OFF * s);
+  drawAdult(ctx, s, st);
+  ctx.restore();
+}
+function drawAdult(ctx, s, st) {
+  const pal = PAL_ADULT;
   const ev = A_EYES[st.eyes] || A_EYES.front;
   const headOpt = { eyesL: ev.l || ev, eyesR: ev.r || ev, eyeRow: 5, e1: 2, e2: 8 };
   const head = (hx, hy) => {
@@ -589,6 +677,14 @@ function renderAdult(ctx, s, st) {
   const tail = st.tail === 'flick' ? A.tailFlick : st.tail === 'swish' ? A.tailSwish : A.tailRest;
   drawGrid(ctx, s, tail, 0, 18, pal, { stripe: (x) => stripeTail(x) });
 
+  if (st.body === 'reach') { // em pé nas patas de trás, pata para cima
+    drawGrid(ctx, s, A.bodySit, 11, 10, pal, { stripe: stripeBody });
+    drawGrid(ctx, s, A.torsoUp, 21, 2, pal, { stripe: stripeBody });
+    head(17 + dx, -7 + dy);
+    drawGrid(ctx, s, A.pawUp, st.swipe ? 30 : 29, st.swipe ? -8 : -10, pal, { stripe: stripeBody });
+    return;
+  }
+
   if (st.body === 'lie') {   // deitado
     drawGrid(ctx, s, A.bodyLie, 5, 16, pal, { stripe: stripeBody });
     drawGrid(ctx, s, A.pawsLie, 28, 25, pal);
@@ -601,14 +697,20 @@ function renderAdult(ctx, s, st) {
   drawGrid(ctx, s, A.legFrontFar, 28, 17, pal);
   drawGrid(ctx, s, A.bodySit, 11, 10, pal, { stripe: stripeBody });
   if (pawUp) drawGrid(ctx, s, A.pawRaised, 25, st.paw === 'stroke' ? 12 : 13, pal, { stripe: stripeBody });
+  else if (st.paw === 'swat') drawGrid(ctx, s, A.pawSwat, 26, 22, pal, { stripe: stripeBody });   // patada no chão
   else drawGrid(ctx, s, A.legFrontNear, 25, 17, pal, { stripe: stripeBody });
   head(21 + dx, 1 + dy);
 }
 
 /* ---------- poses da gatinha ---------- */
 function renderKitten(ctx, s, st) {
-  const pal = PAL_KITTEN;
   ctx.clearRect(0, 0, K_W * s, K_H * s);
+  ctx.save(); ctx.translate(0, K_OFF * s);
+  drawKitten(ctx, s, st);
+  ctx.restore();
+}
+function drawKitten(ctx, s, st) {
+  const pal = PAL_KITTEN;
   const eyes = K_EYES[st.eyes] || K_EYES.front;
   const headOpt = { eyesL: eyes, eyesR: eyes, eyeRow: 5, e1: 1, e2: 7 };
   const d = (g, x, y, o) => drawGrid(ctx, s, g, x, y, pal, o);
@@ -676,6 +778,13 @@ function renderKitten(ctx, s, st) {
       d(K.collar, 13, 11);
       head(12, 2);
       break;
+    case 'reach':   // em pé nas patinhas de trás, patinha para cima
+      d(K.tailSit, 1, 14);
+      d(K.reachBody, 7, 3);
+      d(K.collar, 7, 4);
+      head(6, -5);
+      d(K.pawUp, st.swipe ? 17 : 16, st.swipe ? -5 : -7);
+      break;
     case 'lie':     // deitadinha (aninhada)
       d(K.tailBack, 0, 17);
       d(K.lieBody, 3, 14);
@@ -700,6 +809,7 @@ if (/debug/.test(location.search)) {
   const box = document.getElementById('debug');
   box.style.display = 'flex';
   document.getElementById('intro').style.display = 'none';
+  document.getElementById('ball').style.display = 'none';
   const S = 8;
   const add = (label, w, h, fn, st) => {
     const f = document.createElement('figure');
@@ -724,6 +834,9 @@ if (/debug/.test(location.search)) {
     ['adulto abre um olho', { body: 'lie', eyes: 'wink', headDy: 3, tail: 'flick' }],
     ['adulto lambe deitado', { body: 'lie', paw: 'up', eyes: 'closed', headDy: 1, tongue: true }],
     ['adulto lambe ela', { body: 'lie', eyes: 'closed', headDx: -1, tongue: 'left' }],
+    ['adulto em pé', { body: 'reach', eyes: 'up' }],
+    ['adulto em pé 2', { body: 'reach', eyes: 'up', swipe: 1 }],
+    ['adulto patada chão', { paw: 'swat', eyes: 'right' }],
   ].forEach(([l, st]) => add(l, A_W, A_H, renderAdult, st));
   [
     ['gatinha em pé', { eyes: 'front' }],
@@ -739,6 +852,8 @@ if (/debug/.test(location.search)) {
     ['gatinha se lambe', { body: 'sitPaw', eyes: 'closed', headDy: 1, tongue: true }],
     ['gatinha lambe ele', { body: 'sit', eyes: 'closed', headDx: 1, tongue: 'right' }],
     ['gatinha dormindo', { body: 'lie', eyes: 'closed' }],
+    ['gatinha em pé', { body: 'reach', eyes: 'up' }],
+    ['gatinha em pé 2', { body: 'reach', eyes: 'up', swipe: 1 }],
   ].forEach(([l, st]) => add(l, K_W, K_H, renderKitten, st));
   return;
 }
@@ -783,6 +898,7 @@ const adult  = makeCat('adult', A_W, A_H, renderAdult,  { eyes: 'front', tail: '
 const kitten = makeCat('kitten', K_W, K_H, renderKitten, { eyes: 'right', tail: 'up' });
 adult.x = ADULT_X;
 kitten.x = 4;
+adult.bh = 27; kitten.bh = 20;      // altura do desenho sem o espaço extra do topo
 
 function layout() {
   const dpr = Math.min(window.devicePixelRatio || 1, 3);
@@ -802,6 +918,7 @@ let started = false;
 const wait = ms => new Promise(r => setTimeout(r, ms));
 const rnd = (a, b) => a + Math.random() * (b - a);
 const chance = p => Math.random() < p;
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
 /* move o gato no eixo X (em pixels-arte) */
 function moveX(cat, toX, dur, easing = 'linear') {
@@ -858,7 +975,7 @@ function say(cat, text, ms = 1300, o = {}) {
   b.textContent = text;
   b.className = 'bubble' + (o.heart ? ' heart' : '');
   b.style.left = left * P + 'px';
-  b.style.bottom = ((cat.h - top) * P + 6) + 'px';
+  b.style.bottom = ((cat.bh - top) * P + 6) + 'px';
   void b.offsetWidth;
   b.classList.add('show');
   clearTimeout(bubbleTimers.get(b));
@@ -869,7 +986,7 @@ function zzz(cat, o) {
   let on = true;
   (async () => {
     const seq = ['z', 'z Z', 'z Z z'];
-    for (let i = 0; on && !started; i++) { say(cat, seq[i % 3], 950, o); await wait(1100); }
+    for (let i = 0; on && !started && mode === 'episode'; i++) { say(cat, seq[i % 3], 950, o); await wait(1100); }
   })();
   return () => { on = false; cat.bubble.classList.remove('show'); };
 }
@@ -884,7 +1001,9 @@ function pick(pool, w) {
 let mode = 'play';
 let adultParked = false, kittenParked = false;
 const STOP = Symbol('stop');                       // interrompe uma cena quando aperta Iniciar
-const chk = () => { if (started) throw STOP; };
+let episodeAbort = false, episodeRunning = false;   // a bolinha pode interromper uma cena
+const chk = () => { if (started || episodeAbort) throw STOP; };
+const halt = () => started || mode !== 'play';     // a brincadeira solta para quando outra coisa assume
 const pause = async ms => { await wait(ms); chk(); };
 const run = async p => { await p; chk(); };
 
@@ -1015,7 +1134,7 @@ async function kRunTo(x, speed = .045) {      // speed = pixels-arte por ms
 async function kStalkAndPounce() {
   // garante distância para o bote
   if (kitten.x > K_REACH_X - 9) await kRunTo(rnd(K_MIN_X, K_REACH_X - 12));
-  if (started) return;
+  if (halt()) return;
   kitten.face(false);
   kitten.set({ body: 'stand', eyes: 'right', tail: 'up' });
   await wait(250);
@@ -1023,70 +1142,70 @@ async function kStalkAndPounce() {
   // agacha e rebola o bumbum
   kitten.set({ body: 'crouch', eyes: 'right' });
   const wiggles = Math.round(rnd(5, 9));
-  for (let i = 0; i < wiggles && !started; i++) {
+  for (let i = 0; i < wiggles && !halt(); i++) {
     kitten.set({ tail: i % 2 ? 'swish' : 'up' });
     kitten.cb.style.transform = `translateX(${(i % 2 ? .6 : -.6) * P}px)`;
     await wait(85);
   }
   kitten.cb.style.transform = '';
-  if (started) return;
+  if (halt()) return;
 
   // BOTE!
   kitten.set({ body: 'leap', eyes: 'right' });
   await hop(kitten, K_REACH_X, 9, 430);
-  if (started) return;
+  if (halt()) return;
   kitten.set({ body: 'crouch' });
   await wait(90);
 
   // patadas na cauda — ele tira a cauda do alcance
   adultTailFlick();
   if (chance(.55)) adultNotice = true;
-  for (let i = 0; i < 4 && !started; i++) {
+  for (let i = 0; i < 4 && !halt(); i++) {
     kitten.set({ body: 'bat', batHigh: i % 2 === 0, eyes: 'right' });
     await wait(150);
     kitten.set({ body: 'stand' });
     await wait(110);
   }
-  if (started) return;
+  if (halt()) return;
   if (chance(.45)) { kitten.set({ eyes: 'happy', tail: 'swish' }); say(kitten, 'brinca comigo!', 1300); await wait(700); }
-  if (started) return;
+  if (halt()) return;
 
   // pulinhos de lado para trás
   await kSideHop(-1);
 }
 
 async function kSideHop(dir) {
-  if (started) return;
+  if (halt()) return;
   kitten.face(false);
   if (dir === undefined) dir = kitten.x > (K_MIN_X + K_REACH_X) / 2 ? -1 : 1;
   kitten.set({ body: 'arch', eyes: 'front' });
   await wait(160);
   const n = Math.round(rnd(2, 3));
-  for (let i = 0; i < n && !started; i++) {
+  for (let i = 0; i < n && !halt(); i++) {
     const to = Math.max(K_MIN_X, Math.min(K_REACH_X - 3, kitten.x + dir * rnd(3.5, 5.5)));
     await hop(kitten, to, 5, 300);
     await wait(60);
   }
-  if (!started) kitten.set({ body: 'stand', eyes: 'right' });
+  if (!halt()) kitten.set({ body: 'stand', eyes: 'right' });
 }
 
 async function kZoomies() {
   await kRunTo(K_MIN_X, .06);
-  if (started) return;
+  if (halt()) return;
   await wait(120);
   await kRunTo(rnd(K_REACH_X - 10, K_REACH_X - 5), .06);
 }
 
 async function kBounceMeow() {
   if (kitten.x < K_REACH_X - 9) await kRunTo(K_REACH_X - 6);
-  if (started) return;
+  if (halt()) return;
   kitten.face(false);
   kitten.set({ body: 'stand', eyes: 'happy', tail: 'swish' });
   say(kitten, chance(.5) ? 'miau!' : 'vamos brincar?', 1400);
-  for (let i = 0; i < 3 && !started; i++) {
+  for (let i = 0; i < 3 && !halt(); i++) {
     kitten.set({ body: 'leap' });
     await hopY(kitten, 4, 260);
-    if (started) return;
+    if (halt()) return;
     kitten.set({ body: 'stand', tail: i % 2 ? 'up' : 'swish' });
     await wait(80);
   }
@@ -1338,6 +1457,8 @@ async function director() {
   await wait(FORCE_EP ? 1500 : rnd(7000, 11000));
   let last = null;
   while (!started) {
+    while (mode !== 'play' && !started) await wait(250);   // espera a bolinha acabar
+    if (started) return;
     let ep;
     if (FORCE_EP === 'soneca') ep = 'sleep';
     else if (FORCE_EP === 'carinho') ep = 'cuddle';
@@ -1346,16 +1467,19 @@ async function director() {
 
     mode = 'episode';
     adultNotice = false;
-    while (!(adultParked && kittenParked) && !started) await wait(80);
+    while (!(adultParked && kittenParked) && !started && mode === 'episode') await wait(80);
+    if (mode !== 'episode') continue;
+    episodeRunning = true;
     try {
       await (ep === 'sleep' ? sleepEpisode() : cuddleEpisode());
     } catch (e) {
       if (e !== STOP) console.error(e);
     }
+    episodeRunning = false;
     if (started) return;
     last = ep;
     adultNotice = false;
-    mode = 'play';
+    if (mode === 'episode') mode = 'play';
     await wait(rnd(8000, 14000));
   }
 }
@@ -1365,6 +1489,58 @@ async function director() {
    ===================================================================== */
 const btn = document.getElementById('startBtn');
 let audioCtx = null;
+function ensureAudio() {
+  try {
+    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+  } catch (e) {}
+}
+/* "toc" curtinho (patada e quique da bolinha) */
+function tic(freq = 900, vol = .035, len = .06) {
+  if (!audioCtx) return;
+  const t = audioCtx.currentTime;
+  const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+  o.type = 'triangle';
+  o.frequency.setValueAtTime(freq, t);
+  o.frequency.exponentialRampToValueAtTime(freq * .6, t + len);
+  g.gain.setValueAtTime(vol, t);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + len);
+  o.connect(g).connect(audioCtx.destination);
+  o.start(t); o.stop(t + len + .02);
+}
+
+/* congela os dois gatos onde estiverem (cancela animações em andamento) */
+function freezeCats() {
+  for (const cat of [kitten, adult]) {
+    for (const a of [...cat.anims]) { try { a.commitStyles(); } catch (e) {} a.cancel(); }
+    cat.breath = null;
+    cat.lookLock = false;
+    cat.bubble.classList.remove('show');
+    const mx = /translateX\(([-\d.]+)px\)/.exec(cat.el.style.transform);
+    if (mx) cat.x = parseFloat(mx[1]) / P;
+    const my = /translateY\(([-\d.]+)px\)/.exec(cat.cy.style.transform);
+    cat.y = my ? Math.max(0, -parseFloat(my[1]) / P) : 0;
+  }
+}
+/* volta os dois para a pose normal, no chão; separate = afasta a gatinha dele */
+async function settleCats(separate) {
+  kitten.face(false); adult.face(false);
+  kitten.cb.style.transform = ''; adult.cb.style.transform = '';
+  kitten.set({ body: 'stand', eyes: 'front', tail: 'up', headDy: 0, headDx: 0, tongue: false, knead: 0, stroke: false, swipe: 0, batHigh: false });
+  adult.set({ body: 'sit', paw: 'down', eyes: 'front', headDy: 0, headDx: 0, tongue: false, tail: 'rest', mouth: null, swipe: 0 });
+  const moves = [];
+  if (adult.y > .05 || (separate && Math.abs(adult.x - ADULT_X) > .5)) {
+    moves.push(arcTo(adult, separate ? ADULT_X : adult.x, 0, adult.y > .05 ? 0 : 4, 320));
+  } else { adult.y = 0; adult.placeY(); }
+  if ((separate && kitten.x > K_REACH_X + 1) || kitten.y > 3) {
+    kitten.set({ body: 'leap' });
+    moves.push(arcTo(kitten, Math.min(kitten.x, K_REACH_X - 2), 0, kitten.y > .5 ? 3 : 5, 380)
+      .then(() => kitten.set({ body: 'stand' })));
+  } else if (kitten.y > .05) {
+    moves.push(arcTo(kitten, kitten.x, 0, 0, 180));
+  } else { kitten.y = 0; kitten.placeY(); }
+  await Promise.all(moves);
+}
 
 function whoosh(delay = 0, base = 380) {
   if (!audioCtx) return;
@@ -1385,32 +1561,12 @@ btn.addEventListener('click', async () => {
   started = true;
   btn.disabled = true;
   // o clique libera o áudio no celular (útil para as músicas das próximas cenas)
-  try { audioCtx = new (window.AudioContext || window.webkitAudioContext)(); audioCtx.resume(); } catch (e) {}
+  ensureAudio();
+  hideBall();
 
   // 1) param tudo o que estavam fazendo
-  for (const cat of [kitten, adult]) {
-    for (const a of [...cat.anims]) { try { a.commitStyles(); } catch (e) {} a.cancel(); }
-    cat.breath = null;
-    cat.bubble.classList.remove('show');
-  }
-  const m = /translateX\(([-\d.]+)px\)/.exec(kitten.el.style.transform);
-  if (m) kitten.x = parseFloat(m[1]) / P;
-  const my = /translateY\(([-\d.]+)px\)/.exec(kitten.cy.style.transform);
-  kitten.y = my ? Math.max(0, -parseFloat(my[1]) / P) : 0;
-  kitten.cb.style.transform = ''; adult.cb.style.transform = ''; adult.cy.style.transform = '';
-  kitten.face(false);
-  kitten.set({ body: 'stand', eyes: 'front', tail: 'up', headDy: 0, headDx: 0, tongue: false, knead: 0, stroke: false });
-  adult.set({ body: 'sit', paw: 'down', eyes: 'front', headDy: 0, headDx: 0, tongue: false, tail: 'rest', mouth: null });
-  if (kitten.x > K_REACH_X + 1) {
-    // estava em cima ou coladinha nele: desce com um pulinho
-    kitten.set({ body: 'leap' });
-    await arcTo(kitten, K_REACH_X - 2, 0, kitten.y > .5 ? 3 : 5, 380);
-    kitten.set({ body: 'stand' });
-  } else if (kitten.y > .05) {
-    // estava no ar: desce suave
-    await arcTo(kitten, kitten.x, 0, 0, 180);
-  }
-  kitten.y = 0; kitten.placeY();
+  freezeCats();
+  await settleCats(true);
   await wait(260);
 
   // 2) olham para a direita
@@ -1458,6 +1614,423 @@ btn.addEventListener('click', async () => {
   await wait(450);
   document.getElementById('next').classList.remove('hidden');
 });
+
+/* =====================================================================
+   10. BOLINHA DE BRINQUEDO
+   Fica no chão, abaixo do botão. Dá para pegar e arrastar com o dedo
+   (ou o mouse) e soltar/arremessar.
+   - No ar, perto dos gatos: eles pulam e tentam pegar com as patas.
+   - Em cima do botão (o chão deles): brincam com ela até derrubar.
+   Unidades: "pixels-arte" a partir do canto inferior esquerdo do palco.
+   ===================================================================== */
+const ballEl = document.getElementById('ball');
+const ballCv = ballEl.querySelector('canvas');
+const BALL_R = 3.5, BALL_D = 7;
+const BALL_PAL = { B: '#4ea4e4', b: '#2d6fae', Y: '#ffd166', y: '#d9a63c', H: '#e3f3ff' };
+const BALL_FRAMES = [0, 1, 2, 3].map(f => {         // 4 quadros: a faixa "gira"
+  const rows = [];
+  for (let y = 0; y < BALL_D; y++) {
+    let r = '';
+    for (let x = 0; x < BALL_D; x++) {
+      const dx = x - 3, dy = y - 3;
+      if (dx * dx + dy * dy > 11) { r += '.'; continue; }
+      const shade = x + y >= 9, band = y === 1 + f;
+      r += band ? (shade ? 'y' : 'Y') : (shade ? 'b' : 'B');
+    }
+    rows.push(r);
+  }
+  rows[1] = rows[1].slice(0, 2) + 'H' + rows[1].slice(3);
+  rows[2] = rows[2].slice(0, 1) + 'H' + rows[2].slice(2);
+  return rows;
+});
+
+const ball = { x: 40, y: 0, vx: 0, vy: 0, state: 'free', support: null, rot: 0, frame: -1,
+               samples: [], grab: [0, 0], fellOff: 0, fellSide: 1, gone: false };
+let BB = null;   // limites atuais (palco, paredes, chão da página)
+
+function ballBounds() {
+  const sr = document.getElementById('stage').getBoundingClientRect();
+  const br = btn.getBoundingClientRect();
+  const groundPx = Math.min(br.bottom + 64, window.innerHeight - 18 - BALL_R * P);
+  return {
+    sr,
+    xmin: -sr.left / P + BALL_R,
+    xmax: (window.innerWidth - sr.left) / P - BALL_R,
+    ymax: sr.bottom / P - BALL_R,
+    ground: (sr.bottom - groundPx) / P,          // chão da página (negativo: abaixo do botão)
+  };
+}
+const toUnits = (cx, cy) => [(cx - BB.sr.left) / P, (BB.sr.bottom - cy) / P];
+
+function drawBall() {
+  const f = ((Math.floor(ball.rot / 1.1) % 4) + 4) % 4;
+  if (f !== ball.frame || ballCv.width !== BALL_D * SCALE) {
+    ballCv.width = ballCv.height = BALL_D * SCALE;
+    ballCv.style.width = ballCv.style.height = BALL_D * P + 'px';
+    const ctx = ballCv.getContext('2d');
+    ctx.clearRect(0, 0, ballCv.width, ballCv.height);
+    drawGrid(ctx, SCALE, BALL_FRAMES[f], 0, 0, BALL_PAL);
+    ball.frame = f;
+  }
+  const sx = BB.sr.left + (ball.x - BALL_R) * P, sy = BB.sr.bottom - (ball.y + BALL_R) * P;
+  ballEl.style.transform = `translate(${sx}px, ${sy}px)`;
+}
+
+function stepBall(dt) {
+  const R = BALL_R, prevY = ball.y, wasStage = ball.support === 'stage';
+  ball.vy -= 260 * dt;                                   // gravidade
+  ball.x += ball.vx * dt;
+  ball.y += ball.vy * dt;
+  if (ball.x < BB.xmin) { ball.x = BB.xmin; ball.vx = Math.abs(ball.vx) * .6; }
+  if (ball.x > BB.xmax) { ball.x = BB.xmax; ball.vx = -Math.abs(ball.vx) * .6; }
+  if (ball.y > BB.ymax) { ball.y = BB.ymax; ball.vy = -Math.abs(ball.vy) * .4; }
+  const overStage = ball.x > -1 && ball.x < 81;          // em cima do botão
+  let floor = null, sup = null;
+  if (overStage && prevY >= R - .05 && ball.y <= R) { floor = R; sup = 'stage'; }
+  else if (ball.y <= BB.ground + R) { floor = BB.ground + R; sup = 'ground'; }
+  if (floor !== null) {
+    ball.y = floor;
+    if (ball.vy < -30) {                                 // quica
+      tic(260 + Math.min(200, -ball.vy), Math.min(.04, -ball.vy / 4000), .05);
+      ball.vy = -ball.vy * .45; sup = null;
+    } else ball.vy = 0;
+    ball.vx *= Math.exp(-1.6 * dt);                      // atrito ao rolar
+    if (Math.abs(ball.vx) < .8) ball.vx = 0;
+  }
+  ball.support = sup;
+  if (wasStage && !sup && !overStage) { ball.fellOff = performance.now(); ball.fellSide = ball.x < 40 ? -1 : 1; }
+  ball.rot += ball.vx * dt / R;
+}
+
+const ballOnStage = () => ball.state === 'free' && ball.support === 'stage';
+const ballInAir = () => ball.state === 'held' || ball.y > BALL_R + 1.5;
+function ballInteresting() {     // os gatos só se interessam se estiver por cima do chão deles
+  if (ball.gone) return false;
+  if (ball.state === 'held') return ball.y > -2 && ball.x > -14 && ball.x < 94;
+  return ball.y > BALL_R - 1.5 && ball.x > -6 && ball.x < 86;
+}
+
+/* pegar, arrastar e soltar (dedo ou mouse) */
+ballEl.addEventListener('pointerdown', e => {
+  if (started || ball.gone) return;
+  e.preventDefault();
+  ensureAudio();
+  try { ballEl.setPointerCapture(e.pointerId); } catch (_) {}
+  const [ux, uy] = toUnits(e.clientX, e.clientY);
+  ball.state = 'held';
+  ball.grab = [ball.x - ux, ball.y - uy];
+  ball.vx = ball.vy = 0;
+  ball.samples = [{ t: performance.now(), x: ball.x, y: ball.y }];
+  ballEl.classList.add('held');
+});
+ballEl.addEventListener('pointermove', e => {
+  if (ball.state !== 'held') return;
+  const [ux, uy] = toUnits(e.clientX, e.clientY);
+  ball.x = clamp(ux + ball.grab[0], BB.xmin, BB.xmax);
+  ball.y = clamp(uy + ball.grab[1], BB.ground + BALL_R, BB.ymax);
+  const t = performance.now();
+  ball.samples.push({ t, x: ball.x, y: ball.y });
+  while (ball.samples.length > 2 && t - ball.samples[0].t > 90) ball.samples.shift();
+});
+function releaseBall() {
+  if (ball.state !== 'held') return;
+  const sm = ball.samples, a = sm[0], b = sm[sm.length - 1], dt = (b.t - a.t) / 1000;
+  ball.vx = dt > .01 ? clamp((b.x - a.x) / dt, -220, 220) : 0;      // arremesso
+  ball.vy = dt > .01 ? clamp((b.y - a.y) / dt, -220, 260) : 0;
+  if (performance.now() - b.t > 120) ball.vx = ball.vy = 0;          // parou antes de soltar
+  ball.state = 'free';
+  ball.support = null;
+  ballEl.classList.remove('held');
+}
+ballEl.addEventListener('pointerup', releaseBall);
+ballEl.addEventListener('pointercancel', releaseBall);
+
+function hideBall() {
+  ball.gone = true;
+  releaseBall();
+  ballEl.classList.add('gone');
+}
+function shakeBall() {
+  ballCv.classList.remove('shake'); void ballCv.offsetWidth; ballCv.classList.add('shake');
+}
+/* um gato acerta a bolinha */
+function batBall(dir, power = rnd(28, 55), lift = rnd(10, 32)) {
+  if (ball.state !== 'free' || ball.gone) return false;
+  ball.vx = dir * power;
+  ball.vy = Math.max(ball.vy, 0) + lift;
+  ball.support = null;
+  tic(rnd(700, 1000), .04, .05);
+  return true;
+}
+
+/* laço da bolinha: física + chama os gatos quando ela fica interessante */
+let lastBallT = 0;
+function ballTick(t) {
+  const dt = lastBallT ? Math.min(.033, (t - lastBallT) / 1000) : 0;
+  lastBallT = t;
+  BB = ballBounds();
+  if (ball.state === 'free' && !ball.gone) stepBall(dt);
+  drawBall();
+  if (!started && !ballTakeover && ballInteresting()) enterBall();
+  if (!ball.gone) requestAnimationFrame(ballTick);
+}
+/* balançadinha de vez em quando, para convidar a pegar */
+setTimeout(function ballWobble() {
+  if (ball.gone) return;
+  if (ball.state === 'free' && ball.support === 'ground' && !ball.vx) {
+    ballCv.classList.remove('wobble'); void ballCv.offsetWidth; ballCv.classList.add('wobble');
+  }
+  setTimeout(ballWobble, rnd(5000, 9000));
+}, 3500);
+
+/* ---------- os gatos e a bolinha ---------- */
+let ballTakeover = false;
+
+function headPoint(cat) {   // centro da cabeça, em pixels-arte do palco
+  let lx, h;
+  if (cat === kitten) { [lx, h] = cat.state.body === 'reach' ? [11, 20] : [19, 11]; }
+  else { [lx, h] = cat.state.body === 'reach' ? [23, 29] : [27, 21]; }
+  return [cat.x + (cat.flipped ? cat.w - lx : lx), cat.y + h];
+}
+function lookAtBall(cat) {   // os olhinhos acompanham a bolinha
+  if (cat.lookLock || started) return;
+  const [hx, hy] = headPoint(cat);
+  const dx = ball.x - hx, dy = ball.y - hy;
+  let e = 'front';
+  if (dy > 8 && Math.abs(dx) < dy * 1.3) e = 'up';
+  else if (dx > 3) e = 'right';
+  else if (dx < -3) e = 'left';
+  if (cat.flipped && (e === 'left' || e === 'right')) e = e === 'left' ? 'right' : 'left';
+  if (cat.state.eyes !== e) cat.set({ eyes: e });
+}
+/* pulo (ou só esticada) dando patadas no ar; se encostar, acerta a bolinha */
+async function swipeJump(cat, jh, dur, pawLocalX, pawH) {
+  const jump = jh > 0 ? hopY(cat, jh, dur) : wait(dur);
+  const t0 = performance.now();
+  let touched = false;
+  while (!started) {
+    await wait(55);
+    const el = performance.now() - t0;
+    if (el >= dur) break;
+    const u = el / dur;
+    cat.set({ swipe: Math.floor(el / 120) % 2 });
+    const h = jh * 4 * u * (1 - u);
+    const px = cat.x + (cat.flipped ? cat.w - pawLocalX : pawLocalX), py = cat.y + h + pawH;
+    if (!touched && Math.hypot(ball.x - px, ball.y - py) < 5.5) {
+      touched = true;
+      if (ball.state === 'free') batBall(ball.x >= px ? 1 : -1, rnd(20, 45), rnd(25, 55));
+      else { shakeBall(); tic(1200, .025, .04); }
+    }
+  }
+  await jump;
+  return touched;
+}
+
+/* assume o controle: interrompe o que estiverem fazendo e vão brincar */
+async function enterBall() {
+  if (ballTakeover || started) return;
+  ballTakeover = true;
+  mode = 'ball';
+  episodeAbort = true;
+  freezeCats();
+  while (!started && (episodeRunning || !adultParked || !kittenParked)) await wait(40);
+  episodeAbort = false;
+  if (started) return;
+  freezeCats();
+  await settleCats(false);
+  if (started) return;
+  const eyeTimer = setInterval(() => { lookAtBall(kitten); lookAtBall(adult); }, 90);
+  try {
+    await Promise.all([kittenBall(), adultBall()]);
+  } catch (e) { console.error(e); }
+  clearInterval(eyeTimer);
+  if (started) return;
+  // ninguém mais vê a bolinha: voltam à brincadeira de sempre
+  kitten.lookLock = adult.lookLock = false;
+  if (kitten.x > K_REACH_X) await kRunTo(rnd(4, K_REACH_X - 6));
+  if (started) return;
+  kitten.face(false);
+  kitten.set({ body: 'stand', eyes: 'right', swipe: 0 });
+  mode = 'play';
+  ballTakeover = false;
+}
+
+const K_MAXX = 58;   // até onde a gatinha anda brincando com a bolinha
+async function kChase(tx, speed = .07) {
+  const step = Math.sign(tx - kitten.x) * Math.min(Math.abs(tx - kitten.x), 14);
+  await kRunTo(kitten.x + step, speed);
+}
+
+async function kittenBall() {
+  let bored = 0;
+  while (!started) {
+    await wait(16);                                 // sempre cede a vez ao navegador
+    if (!ballInteresting()) {
+      if (ball.fellOff && performance.now() - ball.fellOff < 1500) { ball.fellOff = 0; await kOops(ball.fellSide); continue; }
+      bored = bored || performance.now();
+      if (performance.now() - bored > 1300) break;
+      await wait(100);
+      continue;
+    }
+    bored = 0;
+    if (ballInAir()) await kAir();
+    else if (ballOnStage()) await kFloor();
+    else await wait(100);
+  }
+}
+
+/* bolinha no ar: corre para baixo dela e pula para pegar */
+async function kAir() {
+  const faceLeft = ball.x < kitten.x + 13;
+  const tx = clamp(faceLeft ? ball.x - 7 : ball.x - 19, -6, K_MAXX);
+  if (Math.abs(tx - kitten.x) > 3) { await kChase(tx, .08); return; }
+  kitten.face(faceLeft);
+  const need = ball.y - kitten.y - 25;              // quanto falta para alcançar com a patinha
+  if (need > 24) {                                  // alto demais: fica em pé esticando a patinha
+    kitten.set({ body: 'reach', swipe: 0 });
+    await swipeJump(kitten, 0, rnd(500, 800), 19, 25);
+    if (chance(.3) && !started) say(kitten, chance(.5) ? 'miau!' : 'me dá!', 900);
+    kitten.set({ body: 'stand', swipe: 0 });
+    await wait(rnd(150, 350));
+    return;
+  }
+  kitten.set({ body: 'crouch' });                   // agacha...
+  await wait(rnd(110, 230));
+  if (started) return;
+  const jh = clamp(need + rnd(0, 3), 2, 24);
+  kitten.set({ body: 'reach', swipe: 0 });          // ...e pula!
+  const hit = await swipeJump(kitten, jh, 300 + jh * 14, 19, 25);
+  if (started) return;
+  kitten.set({ body: 'crouch', swipe: 0 });
+  await wait(90);
+  kitten.set({ body: 'stand' });
+  if (hit && ball.state === 'held' && chance(.35)) say(kitten, 'quase!', 900);
+  await wait(rnd(120, 380));
+}
+
+/* bolinha no chão deles: dá patadas até derrubar */
+async function kFloor() {
+  if (Math.abs(ball.vx) > 6) {                      // rolando: corre atrás
+    const ahead = ball.x + ball.vx * .3;
+    await kChase(clamp(ball.vx > 0 ? ahead - 23 : ahead - 3, -6, K_MAXX), .08);
+    return;
+  }
+  let dir = ball.x < 40 ? (chance(.7) ? -1 : 1) : (chance(.7) ? 1 : -1);   // empurra para a beirada mais perto
+  let tx = dir > 0 ? ball.x - 23 : ball.x - 3;
+  if (tx < -6 || tx > K_MAXX) { dir = -dir; tx = dir > 0 ? ball.x - 23 : ball.x - 3; }
+  tx = clamp(tx, -6, K_MAXX);
+  if (Math.abs(tx - kitten.x) > 1.5) { await kChase(tx); return; }
+  kitten.face(dir < 0);
+  kitten.lookLock = true;
+  kitten.set({ body: 'crouch', eyes: 'right' });
+  const flip = kitten.flipped ? 'scaleX(-1) ' : '';
+  const n = Math.round(rnd(2, 5));
+  for (let i = 0; i < n && !started; i++) {         // rebola antes da patada
+    kitten.set({ tail: i % 2 ? 'swish' : 'up' });
+    kitten.cb.style.transform = `${flip}translateX(${(i % 2 ? .6 : -.6) * P}px)`;
+    await wait(80);
+  }
+  kitten.cb.style.transform = flip.trim();
+  if (started) return;
+  kitten.set({ body: 'bat', batHigh: false });
+  const paw = kitten.x + (kitten.flipped ? 4 : 22);
+  if (Math.abs(paw - ball.x) < 6 && ballOnStage()) batBall(dir);
+  await wait(170);
+  kitten.set({ body: 'stand', tail: 'up' });
+  kitten.lookLock = false;
+  if (chance(.35) && !started) {                    // sai correndo atrás, pulando
+    kitten.set({ body: 'leap' });
+    await hop(kitten, clamp(kitten.x + dir * rnd(5, 9), -6, K_MAXX), 5, 320);
+    kitten.set({ body: 'stand' });
+  }
+  await wait(rnd(120, 350));
+}
+
+/* caiu do botão: vai até a beirada e olha para baixo */
+async function kOops(side) {
+  const ex = side < 0 ? -4 : K_MAXX - 4;
+  if (Math.abs(ex - kitten.x) > 2) await kRunTo(ex, .08);
+  if (started) return;
+  kitten.face(side < 0);
+  kitten.lookLock = true;
+  kitten.set({ body: 'stand', headDy: 2, eyes: 'right' });
+  say(kitten, chance(.5) ? 'ops!' : 'caiu!', 1200);
+  await wait(1000);
+  kitten.set({ headDy: 0 });
+  kitten.lookLock = false;
+}
+
+/* o gato adulto: mais calmo, mas também entra na brincadeira */
+const A_MINX = 26;
+async function adultBall() {
+  let bored = 0;
+  while (!started) {
+    await wait(16);                                 // sempre cede a vez ao navegador
+    if (!ballInteresting()) {
+      if (ball.fellOff && chance(.03)) say(adult, '…', 1000);
+      bored = bored || performance.now();
+      if (performance.now() - bored > 1300) break;
+      await wait(120);
+      continue;
+    }
+    bored = 0;
+    const center = adult.x + 18;
+    if (ballInAir()) {
+      const need = ball.y - adult.y - 34;
+      if (Math.abs(ball.x - center) < 17 && need < 12 && chance(.55)) {
+        adult.face(ball.x < center);
+        adult.set({ body: 'reach', swipe: 0 });     // levanta nas patas de trás
+        const jh = need > 0 ? clamp(need + 2, 2, 12) : 0;
+        await swipeJump(adult, jh, jh ? 360 + jh * 16 : rnd(500, 800), 32, 35);
+        if (started) return;
+        adult.set({ body: 'sit', swipe: 0 });
+        if (jh) oof(adult, .94);
+        await wait(rnd(500, 1100));
+      } else await wait(rnd(150, 300));
+    } else if (ballOnStage()) {
+      const dir = ball.x < center ? -1 : 1;
+      const paw = adult.x + (dir < 0 ? 5 : 31);
+      if (Math.abs(ball.x - paw) < 5 && Math.abs(ball.vx) < 25) {
+        adult.face(dir < 0);                        // patada para longe dele
+        adult.lookLock = true;
+        adult.set({ paw: 'swat', eyes: 'right' });
+        batBall(dir, rnd(30, 60), rnd(6, 20));
+        await wait(200);
+        adult.set({ paw: 'down' });
+        adult.lookLock = false;
+        await wait(rnd(500, 900));
+      } else if (Math.abs(ball.vx) < 4 && Math.abs(ball.x - paw) < 22 && chance(.25)) {
+        const tx = clamp(dir < 0 ? ball.x - 6 : ball.x - 30, A_MINX, ADULT_X + 1);
+        if (Math.abs(tx - adult.x) > 1) {           // chega mais perto com um pulinho
+          adult.face(tx < adult.x);
+          adult.set({ body: 'leap' });
+          await hop(adult, tx, 4, 420);
+          if (started) return;
+          adult.set({ body: 'sit' });
+          adult.face(dir < 0);
+        }
+        await wait(rnd(250, 500));
+      } else await wait(rnd(200, 400));
+    } else await wait(150);
+  }
+  if (started) return;
+  // volta para o lugar dele
+  if (Math.abs(adult.x - ADULT_X) > .5) {
+    adult.face(ADULT_X < adult.x);
+    adult.set({ body: 'leap' });
+    await hop(adult, ADULT_X, 4, 420);
+    if (started) return;
+  }
+  adult.face(false);
+  adult.set({ body: 'sit', paw: 'down', eyes: 'front', swipe: 0 });
+}
+
+if (/[?&]teste\b/.test(location.search)) window.__st = () => ({ mode, bx: +ball.x.toFixed(1), by: +ball.y.toFixed(1), st: ball.state, sup: ball.support, kx: +kitten.x.toFixed(1), ky: +kitten.y.toFixed(1), kb: kitten.state.body, ax: +adult.x.toFixed(1), ab: adult.state.body });
+
+BB = ballBounds();
+ball.y = BB.ground + BALL_R;
+ball.support = 'ground';
+requestAnimationFrame(ballTick);
 
 document.getElementById('again').addEventListener('click', () => location.reload());
 
