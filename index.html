@@ -1488,13 +1488,44 @@ async function director() {
    9. INICIAR: param, olham para a direita, pegam impulso e saltam!
    ===================================================================== */
 const btn = document.getElementById('startBtn');
-let audioCtx = null;
+let audioCtx = null, silentEl = null;
+/* Celulares só liberam o som em certos toques (soltar o dedo, clique), e o
+   iPhone no modo silencioso cala o som das páginas. Por isso: tenta liberar
+   a cada toque e pede ao sistema para tratar o som como "reprodução de mídia". */
 function ensureAudio() {
   try {
-    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-    if (audioCtx.state === 'suspended') audioCtx.resume();
+    if (navigator.audioSession && navigator.audioSession.type !== 'playback') {
+      navigator.audioSession.type = 'playback';          // iPhone (iOS 16.4+): toca mesmo no silencioso
+    }
   } catch (e) {}
+  try {
+    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    if (audioCtx.state !== 'running') {
+      audioCtx.resume().catch(() => {});
+      const b = audioCtx.createBuffer(1, 1, 22050), src = audioCtx.createBufferSource();
+      src.buffer = b; src.connect(audioCtx.destination); src.start(0);   // "destrava" iPhones antigos
+    }
+  } catch (e) {}
+  // iPhones sem audioSession: um áudio mudo em loop faz o som tocar mesmo no silencioso
+  if (!navigator.audioSession && /iP(hone|ad|od)/.test(navigator.userAgent) && !silentEl) {
+    try {
+      const sr = 8000, n = 800, buf = new Uint8Array(44 + n), v = new DataView(buf.buffer);
+      const str = (o, t) => [...t].forEach((c, i) => buf[o + i] = c.charCodeAt(0));
+      str(0, 'RIFF'); v.setUint32(4, 36 + n, true); str(8, 'WAVEfmt ');
+      v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
+      v.setUint32(24, sr, true); v.setUint32(28, sr, true); v.setUint16(32, 1, true);
+      v.setUint16(34, 8, true); str(36, 'data'); v.setUint32(40, n, true); buf.fill(128, 44);
+      silentEl = new Audio(URL.createObjectURL(new Blob([buf], { type: 'audio/wav' })));
+      silentEl.loop = true; silentEl.setAttribute('playsinline', '');
+      silentEl.play().catch(() => { silentEl = null; });
+    } catch (e) { silentEl = null; }
+  }
 }
+['pointerup', 'touchend', 'click', 'keydown'].forEach(ev =>
+  document.addEventListener(ev, ensureAudio, { capture: true, passive: true }));
+document.addEventListener('visibilitychange', () => {       // ao voltar para a página
+  if (!document.hidden && audioCtx && audioCtx.state !== 'running') audioCtx.resume().catch(() => {});
+});
 /* "toc" curtinho (patada e quique da bolinha) */
 function tic(freq = 900, vol = .035, len = .06) {
   if (!audioCtx) return;
@@ -2025,7 +2056,7 @@ async function adultBall() {
   adult.set({ body: 'sit', paw: 'down', eyes: 'front', swipe: 0 });
 }
 
-if (/[?&]teste\b/.test(location.search)) window.__st = () => ({ mode, bx: +ball.x.toFixed(1), by: +ball.y.toFixed(1), st: ball.state, sup: ball.support, kx: +kitten.x.toFixed(1), ky: +kitten.y.toFixed(1), kb: kitten.state.body, ax: +adult.x.toFixed(1), ab: adult.state.body });
+if (/[?&]teste\b/.test(location.search)) window.__st = () => ({ mode, bx: +ball.x.toFixed(1), by: +ball.y.toFixed(1), st: ball.state, sup: ball.support, kx: +kitten.x.toFixed(1), ky: +kitten.y.toFixed(1), kb: kitten.state.body, ax: +adult.x.toFixed(1), ab: adult.state.body, au: audioCtx && audioCtx.state });
 
 BB = ballBounds();
 ball.y = BB.ground + BALL_R;
