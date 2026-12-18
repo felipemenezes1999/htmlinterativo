@@ -2777,7 +2777,7 @@ function drawPerson(key, x, y, o = {}) {
     const ext = arms === 'offer' ? 4 : 0;
     U(8, 12 - (ext ? 1 : 0), 3 + ext, 2, p.shirt); U(11 + ext, 12 - (ext ? 1 : 0), 3, 2, p.skin);
   } else if (arms === 'rub') {
-    U(8, 12, 2, 2, p.shirt); U(9, 10, 2, 2, p.skin); U(8, 8, 2, 2, p.skin);
+    U(8, 12, 2, 2, p.shirt); U(9, 10, 2, 2, p.skinSh); U(8, 8, 2, 2, p.skinSh); tat(9, 10);   // antebraço subindo
   } else if (arms === 'reach') {
     U(8, 12, 2, 2, p.shirt); U(9, 14, 2, 2, p.skin); U(10, 16, 2, 2, p.skin); tat(9, 15);
   } else {
@@ -2786,7 +2786,10 @@ function drawPerson(key, x, y, o = {}) {
   // cabeça
   const hg = headGrid(key, 'side', { eyes: o.eyes, talk: o.talk });
   fgrid(hg, x - 6, top + up, headPal(p), dir < 0);
-  if (arms === 'rub') U(8, 6, 2, 2, p.skin);   // mãozinha coçando o olho (por cima)
+  if (arms === 'rub') {   // mão fechada coçando o olho de sono (por cima do rosto, mexendo)
+    const ry = o.rubY || 0;
+    U(8, 6 + ry, 3, 2, p.skin); U(8, 7 + ry, 3, 1, p.skinSh); U(10, 6 + ry, 1, 2, p.skinSh); U(8, 6 + ry, 1, 1, p.skinSh);
+  }
   // filhote no colo
   if (o.kitten) {
     const ext = arms === 'offer' ? 4 : 0;
@@ -3130,13 +3133,14 @@ function shotC(lt, t) {
   const g = lt > 2 ? { x: lerp(213, 190, ease(seg(lt, 2, 4.6))) } : null;
   const f = lt > 3 ? { x: lerp(213, 204, ease(seg(lt, 3, 5))) } : null;
   let hand = null;
-  if (f) drawPerson('fil', f.x, GROUND_Y, { dir: -1, pose: 'walk', step: Math.floor(lt * 4) % 2, arms: 'rub', eyes: 'half' });
+  if (f) drawPerson('fil', f.x, GROUND_Y, { dir: -1, pose: 'walk', step: Math.floor(lt * 4) % 2, arms: 'rub', rubY: Math.floor(lt * 5) % 2, eyes: 'half' });
   if (g) hand = drawPerson('gabi', g.x, GROUND_Y, { dir: -1, pose: 'walk', step: Math.floor(lt * 4) % 2, arms: 'flash', eyes: 'open' }).hand;
   const L = [];
   if (open > 0) {
     const [dx, dy] = wf(206, 120);
     L.push({ mask: c => { c.fillStyle = 'rgba(255,255,255,1)'; c.fillRect(dx, dy, 15 * z, 30 * z); c.fillStyle = 'rgba(255,255,255,.55)'; c.beginPath(); c.moveTo(dx, dy + 30 * z); c.lineTo(dx + 15 * z, dy + 30 * z); c.lineTo(dx + 15 * z - 20 * z * open, FH); c.lineTo(dx - 30 * z * open, FH); c.closePath(); c.fill(); }, warm: '#ffd9a0' });
   }
+  if (open > 0) L.push(lRadial(...wf(208, 132), 26 * z, .85 * open, '#ffd9a0'));   // luz quente e suave da porta em quem está saindo
   if (hand && lt > 1.5) { const [hx, hy] = wf(hand[0], hand[1]); L.push(lCone(hx, hy, hx - 70, FH, hx - 20, FH)); }
   lightPass('#2b3352', L);
 }
@@ -3149,7 +3153,7 @@ function shotD(lt, t) {
   drawStars(STARS_YARD, t); drawMoon(150, 20);
   drawBush(t, lt > 3.5 && lt < 4.3 ? 1 : lt > 7.6 && lt < 8.2 ? 1 : 0);
   const walking = lt < 6.5;
-  drawPerson('fil', fxp, GROUND_Y, { dir: -1, pose: lt < 7 ? 'walk' : 'stand', step: Math.floor(lt * 4 + 1) % 2, arms: lt < 4 ? 'rub' : 'down', eyes: lt < 5.5 ? 'half' : 'open', talk: talking('fil', t) });
+  drawPerson('fil', fxp, GROUND_Y, { dir: -1, pose: lt < 7 ? 'walk' : 'stand', step: Math.floor(lt * 4 + 1) % 2, arms: lt < 4 ? 'rub' : 'down', rubY: Math.floor(lt * 5) % 2, eyes: lt < 5.5 ? 'half' : 'open', talk: talking('fil', t) });
   const hand = drawPerson('gabi', gx, GROUND_Y, { dir: -1, pose: walking ? 'walk' : 'stand', step: Math.floor(lt * 4) % 2, arms: 'flash', eyes: 'open', talk: talking('gabi', t) }).hand;
   const [hx, hy] = wf(hand[0], hand[1]);
   const aim = ease(seg(lt, 7.4, 8.2));
@@ -3199,7 +3203,7 @@ function shotG(lt, t) {
   drawBush(t, 0);
   drawPerson('gabi', 74, GROUND_Y, { dir: 1, pose: 'stand', arms: lt < 9.5 ? 'offer' : 'hold', kitten: 'sit', eyes: 'open', talk: talking('gabi', t) });
   const rub = lt > 1 && lt < 3;
-  const hand = drawPerson('fil', 100, GROUND_Y, { dir: -1, pose: 'stand', arms: rub ? 'rub' : 'flash', eyes: lt < 2 ? 'half' : 'open', talk: talking('fil', t) }).hand;
+  const hand = drawPerson('fil', 100, GROUND_Y, { dir: -1, pose: 'stand', arms: rub ? 'rub' : 'flash', rubY: Math.floor(lt * 5) % 2, eyes: lt < 2 ? 'half' : 'open', talk: talking('fil', t) }).hand;
   const z = cam.z, L = [lRadial(...wf(86, 128), 36 * z, .55)];
   if (!rub) { const [hx, hy] = wf(hand[0], hand[1]); L.push(lCone(hx, hy, hx - 17 * z, hy - 12 * z, hx - 17 * z, hy + 2 * z, .6), lRadial(...wf(85, 128), 11 * z, .6)); }
   lightPass('#262d4a', L);
