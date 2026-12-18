@@ -118,11 +118,34 @@
   @keyframes wobble{0%,100%{transform:rotate(0)}25%{transform:rotate(-14deg)}50%{transform:rotate(10deg)}75%{transform:rotate(-5deg)}}
   @keyframes shake{0%,100%{transform:translate(0)}25%{transform:translate(-3px,1px)}50%{transform:translate(3px,-1px)}75%{transform:translate(-2px,0)}}
 
-  /* ---------- CENA SEGUINTE (provisória) ---------- */
-  #next p{font-size:20px;text-align:center;line-height:1.5;opacity:.9}
-  #next small{display:block;margin-top:10px;font-size:14px;opacity:.5}
+  /* ---------- CENA 1: COMO TUDO COMEÇOU ---------- */
+  #film{background:#000;transition:opacity 1s ease}
+  .fbox{position:relative;line-height:0}
+  #filmCv{display:block;image-rendering:pixelated;image-rendering:crisp-edges;background:#000}
+  .ftitle{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
+    font-size:23px;font-style:italic;font-weight:300;letter-spacing:.4px;line-height:1.3;color:var(--txt);
+    opacity:0;transition:opacity 1.1s ease;pointer-events:none}
+  .fbub{position:absolute;left:0;top:0;transform:translate(-50%,-100%) scale(.9);
+    padding:3px 9px 4px;border-radius:10px;background:#f2eee8;color:#191919;
+    font-size:12px;font-weight:600;white-space:nowrap;line-height:1.3;
+    opacity:0;transition:opacity .3s ease,transform .3s ease;pointer-events:none}
+  .fbub::after{content:"";position:absolute;top:100%;left:50%;margin-left:-5px;border:5px solid transparent;border-top-color:#f2eee8}
+  .fbub.show{opacity:1;transform:translate(-50%,-100%) scale(1)}
+  .fbub.big{font-size:14px;padding:4px 11px 5px}
+  .fsub{min-height:3.1em;margin-top:18px;max-width:min(92vw,560px);text-align:center;
+    font-size:17px;line-height:1.45;opacity:0;transition:opacity .35s ease}
+  .fsub.show{opacity:.95}
+  .fsub b{font-weight:600;margin-right:.2em}
+  .fsub.gabi b{color:#f0a6c4}
+  .fsub.fil b{color:#9cc3f5}
+  .fsub.narr{font-style:italic;opacity:0}
+  .fsub.narr.show{opacity:.8}
+  .fend{position:absolute;left:0;right:0;bottom:max(12vh,env(safe-area-inset-bottom));display:flex;flex-direction:column;align-items:center;
+    opacity:0;pointer-events:none;transition:opacity 1.4s ease}
+  .fend.show{opacity:1;pointer-events:auto}
+  .fend p{font-size:20px;font-style:italic;opacity:.85}
   #again{
-    margin-top:34px;background:none;border:1px solid rgba(242,238,232,.25);color:var(--txt);
+    margin-top:22px;background:none;border:1px solid rgba(242,238,232,.25);color:var(--txt);
     border-radius:12px;padding:10px 18px;font:inherit;font-size:14px;opacity:.75;cursor:pointer
   }
 
@@ -145,10 +168,17 @@
   </div>
 </main>
 
-<section id="next" class="screen hidden" aria-live="polite">
-  <p>✨ A história começa aqui ✨</p>
-  <small>(as próximas cenas entram nesta parte)</small>
-  <button id="again" type="button">↺ Ver de novo</button>
+<section id="film" class="screen hidden" aria-live="polite">
+  <div class="fbox">
+    <canvas id="filmCv"></canvas>
+    <div class="ftitle" id="ftitle">Como tudo começou...</div>
+    <div class="fbub" id="fbub"></div>
+  </div>
+  <p class="fsub" id="fsub"></p>
+  <div class="fend" id="fend">
+    <p>Continua...</p>
+    <button id="again" type="button">↺ Ver de novo</button>
+  </div>
 </section>
 
 <!-- bolinha de brinquedo (arrastar com o dedo ou o mouse) -->
@@ -614,7 +644,10 @@ const K_EYES = {
   happy: ['WKW','KWK'],   // ^ ^
   closed:['WWW','KKK'],
   up:    ['GKG','GGG'],     // olhando para cima
+  shine: ['GKE','GKK'],     // olhão de filhote, brilhando (cena 1)
 };
+const OIL_SPOT = ['.OOO.', 'OHOOO', '.OO.O'];
+const headStripe = (x, y) => (y === 3 && (x === 1 || x === 9)) || (y === 4 && (x === 2 || x === 8)) || (y === 7 && (x === 1 || x === 9));
 
 /* listras procedurais do tigrado */
 const stripeBody = (x, y) => ((x + (y >> 1)) % 4) === 0;
@@ -635,7 +668,7 @@ function drawGrid(ctx, s, grid, ox, oy, pal, opt = {}) {
         const col = ch === '1' ? c - opt.e1 : c - opt.e2;
         ch = eye[r - opt.eyeRow][col];
       }
-      if (ch === 'B' && opt.stripe && opt.stripe(gx, gy)) ch = 'S';
+      if (ch === (opt.stripeCh || 'B') && opt.stripe && opt.stripe(gx, gy)) ch = 'S';
       const color = opt.fill || pal[ch];
       if (!color) continue;
       ctx.fillStyle = color;
@@ -711,13 +744,16 @@ function renderKitten(ctx, s, st) {
   ctx.restore();
 }
 function drawKitten(ctx, s, st) {
-  const pal = PAL_KITTEN;
+  const pal = st.pal || PAL_KITTEN;          // a cena 1 usa as cores do tigrado filhote
   const eyes = K_EYES[st.eyes] || K_EYES.front;
   const headOpt = { eyesL: eyes, eyesR: eyes, eyeRow: 5, e1: 1, e2: 7 };
-  const d = (g, x, y, o) => drawGrid(ctx, s, g, x, y, pal, o);
+  if (st.tabby) headOpt.stripe = headStripe;
+  const d = (g, x, y, o) => drawGrid(ctx, s, g, x, y, pal, st.tabby ? Object.assign({ stripe: stripeBody, stripeCh: 'W' }, o) : o);
+  const collar = (x, y) => { if (!st.noCollar) d(K.collar, x, y); };
   const dx = st.headDx || 0, dy = st.headDy || 0;
   const head = (hx, hy) => {
     d(K.head, hx + dx, hy + dy, headOpt);
+    if (st.oil) d(OIL_SPOT, hx + dx + 3, hy + dy + 2);   // mancha de óleo (filhote)
     if (st.tongue === true) d(['N'], hx + dx + 5, hy + dy + 9);
     if (st.tongue === 'right') d(['NN'], hx + dx + 11, hy + dy + 7);   // lambendo o gato
   };
@@ -732,7 +768,7 @@ function drawKitten(ctx, s, st) {
       d(K.leg3F, 5, 17); d(K.leg3F, 16, 18);
       d(K.bodyCrouch, 3, 13);
       d(K.leg3, 7, 17); d(['WW'], 18, 18); d(['WW'], 17, 19);
-      d(K.collar, 15, 16);
+      collar(15, 16);
       head(14, 8);
       break;
     case 'leap':
@@ -741,7 +777,7 @@ function drawKitten(ctx, s, st) {
       d(K.legBackF, 3, 14); d(K.legFwdF, 18, 14);
       d(K.bodyLeap, 2, 10);
       d(K.legBack, 1, 14); d(K.legFwd, 20, 14);
-      d(K.collar, 16, 11);
+      collar(16, 11);
       head(15, 3);
       break;
     case 'run2': // pernas recolhidas
@@ -749,7 +785,7 @@ function drawKitten(ctx, s, st) {
       d(K.leg3F, 10, 17); d(K.leg3F, 13, 17);
       d(K.body, 3, 12);
       d(K.leg3, 8, 17); d(K.leg3, 15, 17);
-      d(K.collar, 15, 13);
+      collar(15, 13);
       head(14, 4);
       break;
     case 'arch': // pulinho de lado, costas arqueadas
@@ -757,7 +793,7 @@ function drawKitten(ctx, s, st) {
       d(K.leg5F, 5, 15); d(K.leg5F, 15, 15);
       d(K.bodyArch, 3, 10);
       d(K.leg5, 3, 15); d(K.leg5, 17, 15);
-      d(K.collar, 15, 13);
+      collar(15, 13);
       head(14, 5);
       break;
     case 'bat': // patinha levantada
@@ -765,7 +801,7 @@ function drawKitten(ctx, s, st) {
       d(K.leg3F, 5, 17); d(K.leg3F, 15, 17);
       d(K.body, 3, 12);
       d(K.leg3, 7, 17);
-      d(K.collar, 15, 13);
+      collar(15, 13);
       head(14, 4);
       if (st.batHigh) d(K.pawBatHigh, 19, 11); else d(K.pawBat, 19, 13);
       break;
@@ -776,13 +812,13 @@ function drawKitten(ctx, s, st) {
       d(K.sitBody, 9, 10);
       if (st.body === 'sitPaw') d(K.pawLick, 16, st.stroke ? 12 : 13);
       else d(K.sitLeg, 16, 13);
-      d(K.collar, 13, 11);
+      collar(13, 11);
       head(12, 2);
       break;
     case 'reach':   // em pé nas patinhas de trás, patinha para cima
       d(K.tailSit, 1, 14);
       d(K.reachBody, 7, 3);
-      d(K.collar, 7, 4);
+      collar(7, 4);
       head(6, -5);
       d(K.pawUp, st.swipe ? 17 : 16, st.swipe ? -5 : -7);
       break;
@@ -790,7 +826,7 @@ function drawKitten(ctx, s, st) {
       d(K.tailBack, 0, 17);
       d(K.lieBody, 3, 14);
       d(K.pawsLie, 19, 18);
-      d(K.collar, 14, 17);
+      collar(14, 17);
       head(13, 8);
       break;
     default: // em pé (knead = amassando pãozinho)
@@ -798,7 +834,7 @@ function drawKitten(ctx, s, st) {
       d(K.leg3F, 5, 17); d(K.leg3F, 15, st.knead === 2 ? 16 : 17);
       d(K.body, 3, 12);
       d(K.leg3, 7, 17); d(K.leg3, 17, st.knead === 1 ? 16 : 17);
-      d(K.collar, 15, 13);
+      collar(15, 13);
       head(14, 4);
   }
 }
@@ -1597,6 +1633,7 @@ btn.addEventListener('click', async () => {
   ensureAudio();
   hideBall();
   stopAmbience();                 // o som da natureza vai sumindo aos poucos
+  prepareFilm();                  // já monta o som da cena 1 enquanto eles pulam
 
   // 1) param tudo o que estavam fazendo
   freezeCats();
@@ -1646,7 +1683,7 @@ btn.addEventListener('click', async () => {
   // 5) a próxima cena
   document.getElementById('intro').classList.add('hidden');
   await wait(450);
-  document.getElementById('next').classList.remove('hidden');
+  startFilm();                    // 5 segundos no escuro e começa a cena 1
 });
 
 /* =====================================================================
@@ -2434,6 +2471,1013 @@ if (/[?&]teste\b/.test(location.search)) window.__renderAmb = async (sec, parts)
   for (let i = 0; i < u8.length; i += 32768) s += String.fromCharCode.apply(null, u8.subarray(i, i + 32768));
   return btoa(s);
 };
+
+/* =====================================================================
+   13. CENA 1 — "COMO TUDO COMEÇOU"
+   Um curta em pixel art (144 x 128), com cortes e ângulos de câmera:
+     A  frente da casa, de madrugada (plano geral)
+     B  quarto visto de cima: a Gabriela acorda e chama o Filipe
+     C  porta dos fundos se abre para o quintal
+     D  quintal: os dois procuram com a lanterna
+     E  visão da lanterna procurando no escuro
+     F  close no filhote sujo de óleo
+     G  plano médio: ela mostra o filhote e decidem não ficar com ele
+     H  frente: deixam ele depois do portão e fecham a porta
+     I  close: o filhote atrás das grades
+     J  ele passa espremido pelo portão
+     K  na frente da porta: "tô com frio..."
+   O som (grilos, vento, música de caixinha, portas, miados de verdade do
+   tigrado) é montado de uma vez antes da cena e tocado junto com a imagem:
+   o relógio da cena é o relógio do áudio, então tudo fica sincronizado.
+   ===================================================================== */
+const FW = 144, FH = 128, FILM_LEN = 108;
+const FILM_VOL = .9;
+const filmEl = document.getElementById('film');
+const filmCv = document.getElementById('filmCv');
+const filmOut = filmCv.getContext('2d');
+const fTitle = document.getElementById('ftitle');
+const fBub = document.getElementById('fbub');
+const fSub = document.getElementById('fsub');
+const fEnd = document.getElementById('fend');
+const mkCv = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
+const fb = mkCv(FW, FH), fx = fb.getContext('2d');
+const litCv = mkCv(FW, FH), litX = litCv.getContext('2d');
+const tmpCv = mkCv(FW, FH), tmpX = tmpCv.getContext('2d');
+const mskCv = mkCv(FW, FH), mskX = mskCv.getContext('2d');
+let cam = { x: 0, y: 0, z: 1 };
+
+/* ---------- desenho básico (coordenadas do "mundo" + câmera) ---------- */
+function fpx(x, y, w, h, c) {
+  fx.fillStyle = c;
+  fx.fillRect(Math.round((x - cam.x) * cam.z), Math.round((y - cam.y) * cam.z), w * cam.z, h * cam.z);
+}
+function fgrid(g, x, y, pal, flip = false) {
+  const w = g[0].length;
+  for (let r = 0; r < g.length; r++) for (let c = 0; c < w; c++) {
+    const col = pal[g[r][c]];
+    if (col) fpx(x + (flip ? w - 1 - c : c), y + r, 1, 1, col);
+  }
+}
+const wf = (x, y) => [(x - cam.x) * cam.z, (y - cam.y) * cam.z];   // mundo -> tela
+const lerp = (a, b, u) => a + (b - a) * u;
+const ease = u => u <= 0 ? 0 : u >= 1 ? 1 : u * u * (3 - 2 * u);
+const seg = (t, a, b) => clamp((t - a) / (b - a), 0, 1);           // progresso 0..1 entre a e b
+function rng(seed) { return () => (seed = (seed * 16807) % 2147483647) / 2147483647; }
+
+/* cenários estáticos: desenhados uma vez numa tela própria */
+function makeSet(w, h, fn) {
+  const c = mkCv(w, h), x = c.getContext('2d');
+  fn((a, b, ww, hh, col) => { x.fillStyle = col; x.fillRect(a, b, ww, hh); }, x, w, h);
+  return c;
+}
+function blitSet(set) {
+  const vw = FW / cam.z, vh = FH / cam.z;
+  cam.x = clamp(cam.x, 0, set.width - vw); cam.y = clamp(cam.y, 0, set.height - vh);
+  cam.x = Math.round(cam.x * cam.z) / cam.z; cam.y = Math.round(cam.y * cam.z) / cam.z;
+  fx.drawImage(set, cam.x, cam.y, vw, vh, 0, 0, FW, FH);
+}
+
+/* ---------- luz: noite escura + áreas iluminadas (lanterna, poste, janela) ---------- */
+function lightPass(tint, lights = []) {
+  litX.clearRect(0, 0, FW, FH); litX.drawImage(fb, 0, 0);
+  fx.globalCompositeOperation = 'multiply';
+  fx.fillStyle = tint; fx.fillRect(0, 0, FW, FH);
+  fx.globalCompositeOperation = 'source-over';
+  for (const L of lights) {
+    mskX.clearRect(0, 0, FW, FH);
+    L.mask(mskX);
+    tmpX.globalCompositeOperation = 'source-over';
+    tmpX.clearRect(0, 0, FW, FH); tmpX.drawImage(litCv, 0, 0);
+    if (L.warm) { tmpX.globalCompositeOperation = 'multiply'; tmpX.fillStyle = L.warm; tmpX.fillRect(0, 0, FW, FH); }
+    tmpX.globalCompositeOperation = 'destination-in';
+    tmpX.drawImage(mskCv, 0, 0);
+    tmpX.globalCompositeOperation = 'source-over';
+    fx.drawImage(tmpCv, 0, 0);
+    if (L.glow) { fx.globalCompositeOperation = 'lighter'; L.glow(fx); fx.globalCompositeOperation = 'source-over'; }
+  }
+}
+const radialFill = (c, x, y, r, rgb, a, mid = .55) => {
+  const g = c.createRadialGradient(x, y, 0, x, y, r);
+  g.addColorStop(0, `rgba(${rgb},${a})`); g.addColorStop(mid, `rgba(${rgb},${a * .75})`); g.addColorStop(1, `rgba(${rgb},0)`);
+  c.fillStyle = g; c.fillRect(0, 0, FW, FH);
+};
+const lRadial = (x, y, r, a = 1, warm, glowA = 0) => ({
+  mask: c => radialFill(c, x, y, r, '255,255,255', a),
+  warm, glow: glowA ? c => radialFill(c, x, y, r * .8, '255,190,110', glowA, .3) : null,
+});
+function lCone(x0, y0, x1, y1, x2, y2, a = .95, glowA = .08) {   // feixe da lanterna
+  return {
+    mask: c => {
+      const cx = (x1 + x2) / 2, cy = (y1 + y2) / 2;
+      const g = c.createLinearGradient(x0, y0, cx, cy);
+      g.addColorStop(0, `rgba(255,255,255,${a * .55})`); g.addColorStop(1, `rgba(255,255,255,${a})`);
+      c.fillStyle = g; c.beginPath(); c.moveTo(x0, y0); c.lineTo(x1, y1); c.lineTo(x2, y2); c.closePath(); c.fill();
+      radialFill(c, cx, cy, Math.hypot(x2 - x1, y2 - y1) * .7, '255,255,255', a);
+    },
+    glow: c => {
+      c.fillStyle = `rgba(255,236,180,${glowA})`;
+      c.beginPath(); c.moveTo(x0, y0); c.lineTo(x1, y1); c.lineTo(x2, y2); c.closePath(); c.fill();
+    },
+  };
+}
+const lRect = (x, y, w, h, a = 1) => ({ mask: c => { c.fillStyle = `rgba(255,255,255,${a})`; c.fillRect(x, y, w, h); } });
+
+/* ---------- céu com estrelas e lua ---------- */
+function makeStars(seed, w, h, n) {
+  const r = rng(seed), s = [];
+  for (let i = 0; i < n; i++) s.push([Math.floor(r() * w), Math.floor(r() * h), r() * 6.28, .4 + r() * .6]);
+  return s;
+}
+function drawStars(stars, t) {
+  for (const [x, y, ph, b] of stars) {
+    const tw = .55 + .45 * Math.sin(t * 1.7 + ph);
+    fpx(x, y, 1, 1, `rgba(236,240,255,${(b * tw).toFixed(2)})`);
+  }
+}
+function drawMoon(x, y) {
+  fpx(x - 3, y - 6, 7, 13, '#efe8cf'); fpx(x - 5, y - 4, 11, 9, '#efe8cf'); fpx(x - 6, y - 2, 13, 5, '#efe8cf');
+  fpx(x - 4, y - 5, 9, 11, '#efe8cf');
+  fpx(x - 2, y - 2, 2, 2, '#d8cfb0'); fpx(x + 2, y + 1, 2, 1, '#d8cfb0'); fpx(x - 1, y + 3, 1, 1, '#d8cfb0');
+}
+
+/* ---------- fonte mínima 3x5 (relógio) ---------- */
+const DIG = {
+  0: '111101101101111', 1: '010110010010111', 2: '111001111100111', 3: '111001111001111', 4: '101101111001001',
+  5: '111100111001111', 6: '111100111101111', 7: '111001001001001', 8: '111101111101111', 9: '111101111001111',
+};
+function drawDigits(str, x, y, col) {
+  for (const ch of str) {
+    if (ch === ':') { fpx(x, y + 1, 1, 1, col); fpx(x, y + 3, 1, 1, col); x += 2; continue; }
+    const d = DIG[ch];
+    for (let i = 0; i < 15; i++) if (d[i] === '1') fpx(x + (i % 3), y + Math.floor(i / 3), 1, 1, col);
+    x += 4;
+  }
+}
+
+/* =====================================================================
+   PERSONAGENS
+   Gabriela e Filipe em estilo "chibi" (cabeção, corpinho), de pijama.
+   Cores fáceis de trocar aqui embaixo.
+   ===================================================================== */
+const PEOPLE = {
+  gabi: { name: 'Gabriela', hair: '#3a241b', hairHi: '#5e3d2c', skin: '#e3ad89', skinSh: '#c48a69',
+          shirt: '#b9a2da', shirtSh: '#9a83bd', shorts: '#6c5797', feet: '#f2dbe7', long: true },
+  fil:  { name: 'Filipe', hair: '#231a16', hairHi: '#3a2d26', skin: '#d6a07b', skinSh: '#b8825f',
+          shirt: '#7f8ea8', shirtSh: '#66748d', shorts: '#2f3b56', feet: '#5b5e68', long: false },
+};
+const EYE = '#1d1412', BLUSH = '#ec8f93', MOUTH = '#8e4646';
+const HEAD_SIDE = {   // olhando para a direita (3/4)
+  fil: [
+    '...HHHHHH...',
+    '.HHHhhHHHHH.',
+    'HHHHHHHHHHHH',
+    'HHHHHHHSSSSS',
+    'HHHHSSSSSSSS',
+    'HHHsSSSSSSSS',
+    'HHHsSSSSSSSS',
+    '.HSSSSSSSSSS',
+    '..SSSSSSSSS.',
+    '...SSSSSSS..',
+    '.....ss.....',
+  ],
+  gabi: [
+    '...HHHHHH...',
+    '.HHHhhhHHHH.',
+    'HHHHHHHHHHHH',
+    'HHHHHHHHHSSH',
+    'HHHHHSSSSSSS',
+    'HHHHsSSSSSSS',
+    'HHHHsSSSSSSS',
+    'HHHHSSSSSSSS',
+    'HHHHSSSSSSS.',
+    'HHHH.SSSSS..',
+    'HHHH..ss....',
+  ],
+};
+const HEAD_FRONT = {  // de frente (usado na cama, vista de cima)
+  fil: [
+    '...HHHHHH...',
+    '.HHHhhHHHHH.',
+    'HHHHHHHHHHHH',
+    'HHHSSSSSSHHH',
+    'HSSSSSSSSSSH',
+    'sSSSSSSSSSSs',
+    'sSSSSSSSSSSs',
+    '.SSSSSSSSSS.',
+    '.SSSSSSSSSS.',
+    '..SSSSSSSS..',
+    '....ssss....',
+  ],
+  gabi: [
+    '..HHHHHHHH..',
+    '.HHHhhhHHHH.',
+    'HHHHHHHHHHHH',
+    'HHHHHSSHHHHH',
+    'HHSSSSSSSSHH',
+    'HHSSSSSSSSHH',
+    'HHSSSSSSSSHH',
+    'HHSSSSSSSSHH',
+    'HHSSSSSSSSHH',
+    'HH.SSSSSS.HH',
+    'HH..ssss..HH',
+  ],
+};
+function headGrid(key, view, o) {
+  const g = (view === 'front' ? HEAD_FRONT : HEAD_SIDE)[key].map(r => r.split(''));
+  const ex = view === 'front' ? [4 + (o.look || 0), 7 + (o.look || 0)] : [6, 9];
+  for (const x of ex) {
+    if (o.eyes === 'closed') g[6][x] = 'E';
+    else if (o.eyes === 'half') { g[5][x] = 's'; g[6][x] = 'E'; }
+    else { g[5][x] = 'E'; g[6][x] = 'E'; }
+  }
+  if (view === 'front') {
+    g[7][3] = 'B'; g[7][8] = 'B';
+    g[8][5] = 'M'; g[8][6] = 'M'; if (o.talk) { g[9][5] = 'M'; g[9][6] = 'M'; }
+  } else {
+    g[7][5] = 'B'; g[7][10] = 'B';
+    g[8][8] = 'M'; if (o.talk) g[9][8] = 'M';
+  }
+  return g.map(r => r.join(''));
+}
+const headPal = p => ({ H: p.hair, h: p.hairHi, S: p.skin, s: p.skinSh, E: EYE, B: BLUSH, M: MOUTH });
+
+/* filhote pequenininho (planos abertos), olhando para a direita */
+const TK_PAL = { B: '#857761', S: '#3b3229', Y: '#d8dd7a', N: '#da836b', P: '#bfb39c', O: '#0b0a09', I: '#c9a597' };
+const TK = {
+  sit: [
+    '.....B..B.',
+    '.....BOBB.',
+    '.....YBBY.',
+    'B....BBNB.',
+    'B...BBBBB.',
+    '.B.BSBSBB.',
+    '..BBBBBBB.',
+    '...PP.PP..',
+  ],
+  walk1: [
+    '........B..B',
+    '........BOBB',
+    'B.......YBBY',
+    '.BBBBBBBBBNB',
+    '..BSBSBSBB..',
+    '..P..P.P..P.',
+  ],
+  walk2: [
+    '........B..B',
+    '........BOBB',
+    'B.......YBBY',
+    '.BBBBBBBBBNB',
+    '..BSBSBSBB..',
+    '...P.P..PP..',
+  ],
+};
+function tinyKitten(pose, x, y, flip = false) {   // x,y = canto inferior esquerdo
+  const g = TK[pose];
+  fgrid(g, x, y - g.length, TK_PAL, flip);
+}
+
+/* o filhote "grande" (closes): mesmo desenho da gatinha, com as cores do tigrado,
+   sem coleira e com a mancha de óleo na cabeça */
+const PAL_FILHOTE = {
+  W: '#857761', w: '#5f5444', F: '#6a5e4c', I: '#c9a597', N: '#da836b', P: '#a3967c',
+  G: '#b5ba5e', K: '#15110d', S: '#3b3229', O: '#0b0a09', H: '#626a78', E: '#fbf7e8',
+};
+function bigKitten(x, y, s, st, flip = false) {   // x,y = canto superior esquerdo da tela do sprite (26 x 20)
+  const [sx, sy] = wf(x, y);
+  fx.save();
+  fx.translate(Math.round(sx), Math.round(sy));
+  if (flip) { fx.translate(K_W * s * cam.z, 0); fx.scale(-1, 1); }
+  drawKitten(fx, s * cam.z, Object.assign({ pal: PAL_FILHOTE, tabby: true, noCollar: true, oil: true }, st));
+  fx.restore();
+}
+
+/* pessoa: x = centro, y = chão. o = { dir, pose, step, arms, eyes, talk, kitten } */
+function drawPerson(key, x, y, o = {}) {
+  const p = PEOPLE[key], dir = o.dir || 1;
+  const crouch = o.pose === 'crouch', walk = o.pose === 'walk';
+  const bob = walk && o.step ? -1 : 0;
+  const top = y - 24 + bob;
+  const X = (lx, w = 1) => dir > 0 ? x - 6 + lx : x + 6 - lx - w;
+  const R = (lx, ly, w, h, c) => fpx(X(lx, w), top + ly, w, h, c);
+  const up = crouch ? 5 : 0;   // quanto o corpo desce ao agachar
+  const U = (lx, ly, w, h, c) => R(lx, ly + up, w, h, c);
+
+  // cabelo comprido atrás das costas
+  if (p.long) U(0, 10, 4, 6, p.hair);
+  // braço de trás
+  if (o.arms === 'hold' || o.arms === 'offer') {
+    const ext = o.arms === 'offer' ? 4 : 0;
+    U(9, 14 - (ext ? 1 : 0), 3 + ext, 2, p.shirtSh); U(12 + ext, 14 - (ext ? 1 : 0), 2, 2, p.skinSh);
+  } else U(1, 12, 2, 2, p.shirtSh), U(1, 14, 2, 3, p.skinSh);
+  // pernas
+  if (crouch) {
+    R(2, 21, 9, 2, p.shorts); R(8, 21, 2, 2, p.skin); R(3, 23, 3, 1, p.feet); R(8, 23, 3, 1, p.feet);
+  } else if (walk && !o.step) {
+    R(2, 19, 2, 4, p.skinSh); R(7, 19, 2, 4, p.skin); R(1, 23, 3, 1, p.feet); R(7, 23, 3, 1, p.feet);
+  } else if (walk) {
+    R(4, 19, 2, 4, p.skinSh); R(6, 19, 2, 3, p.skin); R(4, 23, 3, 1, p.feet); R(6, 22, 3, 1, p.feet);
+  } else {
+    R(3, 19, 2, 4, p.skinSh); R(6, 19, 2, 4, p.skin); R(3, 23, 3, 1, p.feet); R(6, 23, 3, 1, p.feet);
+  }
+  // corpo
+  U(2, 17, 8, 2, p.shorts);
+  U(2, 11, 8, 6, p.shirt); U(2, 11, 1, 6, p.shirtSh); U(3, 16, 7, 1, p.shirtSh);
+  // braço da frente
+  const arms = o.arms || 'down';
+  if (arms === 'flash') {
+    U(8, 12, 3, 2, p.shirt); U(8, 14, 1, 1, p.shirtSh); U(11, 13, 2, 2, p.skin);
+    U(13, 13, 3, 2, '#b9bdc7'); U(15, 13, 1, 2, '#fff2b8');
+  } else if (arms === 'hold' || arms === 'offer') {
+    const ext = arms === 'offer' ? 4 : 0;
+    U(8, 12 - (ext ? 1 : 0), 3 + ext, 2, p.shirt); U(11 + ext, 12 - (ext ? 1 : 0), 3, 2, p.skin);
+  } else if (arms === 'rub') {
+    U(8, 12, 2, 2, p.shirt); U(9, 10, 2, 2, p.skin); U(8, 8, 2, 2, p.skin);
+  } else if (arms === 'reach') {
+    U(8, 12, 2, 2, p.shirt); U(9, 14, 2, 2, p.skin); U(10, 16, 2, 2, p.skin);
+  } else {
+    U(8, 12, 2, 2, p.shirt); U(8, 14, 2, 2, p.skin); U(8, 16, 2, 1, p.skinSh);
+  }
+  // cabeça
+  const hg = headGrid(key, 'side', { eyes: o.eyes, talk: o.talk });
+  fgrid(hg, x - 6, top + up, headPal(p), dir < 0);
+  if (arms === 'rub') U(8, 6, 2, 2, p.skin);   // mãozinha coçando o olho (por cima)
+  // filhote no colo
+  if (o.kitten) {
+    const ext = arms === 'offer' ? 4 : 0;
+    const kx = dir > 0 ? x - 6 + 9 + ext : x + 6 - 9 - ext - 10;
+    tinyKitten(o.kitten, kx, top + up + 13 - (ext ? 1 : 0), dir < 0);
+  }
+  return { hand: [X(15) + (dir > 0 ? 1 : 0), top + up + 13.5] };   // ponta da lanterna
+}
+
+/* =====================================================================
+   CENÁRIOS
+   ===================================================================== */
+const GROUND_F = 108;   // chão da frente da casa
+const GROUND_Y = 106;   // chão do quintal
+const SET_FRONT = makeSet(260, 128, (r, x) => {
+  const sky = ['#0a0f22', '#0d1430', '#111a3a', '#152045'];
+  sky.forEach((c, i) => r(0, i * 18, 260, 18, c));
+  r(0, 72, 260, 40, '#152045');
+  const rr = rng(7);
+  for (let i = 0; i < 260; i += 6 + Math.floor(rr() * 10)) {   // telhados dos vizinhos ao longe
+    const h = 8 + Math.floor(rr() * 14), w = 10 + Math.floor(rr() * 18);
+    r(i, 80 - h, w, h + 30, '#0f1529');
+  }
+  // casa
+  r(150, 50, 110, 58, '#56607c'); r(150, 50, 2, 58, '#48506a'); r(150, 104, 110, 4, '#474f66');
+  r(146, 40, 114, 10, '#3a2833'); r(148, 38, 112, 2, '#3a2833'); r(150, 36, 110, 2, '#33232d');
+  for (let i = 148; i < 260; i += 4) r(i, 40, 1, 10, '#2f2029');
+  r(146, 50, 114, 1, '#2a2f3d');
+  // porta da frente
+  r(175, 77, 18, 31, '#2d2119'); r(176, 78, 16, 30, '#4a3324');
+  r(178, 81, 12, 10, '#3e2b1e'); r(178, 94, 12, 11, '#3e2b1e'); r(189, 92, 2, 2, '#d8b45a');
+  r(172, 106, 24, 2, '#6b4f3a');
+  // janela
+  r(203, 61, 26, 24, '#7a8198'); r(204, 62, 24, 22, '#1a2236'); r(215, 62, 2, 22, '#7a8198'); r(204, 72, 24, 1, '#7a8198');
+  r(202, 85, 28, 2, '#7a8198');
+  // quintal da frente
+  r(80, 106, 70, 2, '#2c4a34');
+  r(130, 100, 9, 8, '#9a5a3e'); r(129, 99, 11, 2, '#a8684a'); r(131, 93, 2, 6, '#2f5a3d'); r(134, 91, 2, 8, '#2f5a3d'); r(137, 94, 2, 5, '#2f5a3d');
+  // pilares do portão
+  r(40, 70, 6, 38, '#6a7088'); r(74, 70, 6, 38, '#6a7088'); r(39, 68, 8, 2, '#7a8098'); r(73, 68, 8, 2, '#7a8098');
+  r(45, 70, 1, 38, '#585e74'); r(79, 70, 1, 38, '#585e74');
+  // chão
+  r(0, 108, 260, 20, '#44464f');
+  for (let i = 0; i < 260; i += 8) r(i, 108, 1, 20, '#3a3c44');
+  r(0, 113, 260, 1, '#3a3c44'); r(0, 120, 260, 1, '#3a3c44');
+  r(0, 108, 46, 20, '#3d414d'); for (let i = 0; i < 46; i += 11) r(i, 108, 1, 20, '#34373f');
+  // poste
+  r(14, 28, 2, 80, '#2a2e3a'); r(14, 28, 9, 2, '#2a2e3a'); r(20, 30, 6, 3, '#2a2e3a'); r(21, 33, 4, 1, '#f6d98a');
+});
+const STARS_FRONT = makeStars(11, 260, 70, 46);
+
+const SET_YARD = makeSet(240, 128, (r) => {
+  ['#090d1d', '#0c1228', '#101734'].forEach((c, i) => r(0, i * 14, 240, 14, c));
+  r(0, 42, 240, 86, '#101734');
+  // muro de blocos
+  r(0, 40, 240, 66, '#4b5163'); r(0, 38, 240, 3, '#5c6276');
+  for (let y = 44; y < 106; y += 5) {
+    r(0, y, 240, 1, '#3c4152');
+    for (let x = (y / 5) % 2 ? 0 : 5; x < 240; x += 10) r(x, y - 4, 1, 4, '#3c4152');
+  }
+  // árvore
+  r(19, 46, 6, 60, '#3a2c22'); r(17, 100, 10, 6, '#3a2c22');
+  const leaves = (cx, cy, rad, c) => { for (let y = -rad; y <= rad; y++) { const w = Math.round(Math.sqrt(rad * rad - y * y)); r(cx - w, cy + y, w * 2, 1, c); } };
+  leaves(22, 30, 16, '#1d3528'); leaves(10, 40, 10, '#1d3528'); leaves(36, 38, 11, '#1d3528');
+  leaves(20, 26, 10, '#264534'); leaves(33, 34, 6, '#264534'); leaves(9, 37, 6, '#264534');
+  // varal
+  r(92, 52, 2, 54, '#6b6f7a'); r(168, 52, 2, 54, '#6b6f7a');
+  for (let x = 94; x < 168; x++) r(x, 54 + Math.round(Math.sin((x - 94) / 74 * Math.PI) * 3), 1, 1, '#8a8e99');
+  r(108, 57, 14, 4, '#9c5a5a'); r(110, 61, 10, 9, '#9c5a5a'); r(114, 57, 2, 2, '#7d4646');
+  r(138, 57, 12, 16, '#cfc59a'); r(138, 70, 12, 1, '#b3a983');
+  // vasos e balde
+  r(158, 98, 9, 8, '#9a5a3e'); r(157, 97, 11, 2, '#a8684a'); r(159, 90, 2, 7, '#2f5a3d'); r(162, 88, 2, 9, '#2f5a3d'); r(165, 91, 2, 6, '#2f5a3d');
+  r(176, 99, 8, 7, '#5f6f8a'); r(175, 98, 10, 1, '#7a8aa6');
+  // fundos da casa com a porta da cozinha
+  r(196, 30, 44, 76, '#5a6178'); r(196, 30, 2, 76, '#4a5068'); r(192, 26, 48, 5, '#3b2a35');
+  r(205, 75, 17, 31, '#2a1e17');
+  r(226, 56, 11, 12, '#7a8198'); r(227, 57, 9, 10, '#1a2236');
+  r(202, 106, 24, 3, '#6d7080');
+  // chão (grama)
+  r(0, 106, 240, 22, '#253f2d');
+  const rr = rng(3);
+  for (let i = 0; i < 160; i++) r(Math.floor(rr() * 240), 106 + Math.floor(rr() * 22), 1, 1 + Math.floor(rr() * 2), '#30543b');
+  r(196, 106, 36, 22, '#4a4238');
+});
+const STARS_YARD = makeStars(5, 240, 36, 26);
+/* moita onde o filhote estava escondido (dinâmica: ela mexe) */
+function drawBush(t, shake = 0) {
+  const j = shake ? Math.round(Math.sin(t * 40) * shake) : 0;
+  const blob = (cx, cy, rad, c) => { for (let y = -rad; y <= rad; y++) { const w = Math.round(Math.sqrt(rad * rad - y * y)); fpx(cx - w + (y < 0 ? j : 0), cy + y, w * 2, 1, c); } };
+  blob(50, 100, 9, '#1b3324'); blob(40, 102, 6, '#1b3324'); blob(61, 102, 6, '#1b3324');
+  blob(49, 98, 6, '#24432f'); blob(41, 101, 4, '#24432f'); blob(59, 100, 4, '#2f5a3d'); blob(52, 95, 3, '#2f5a3d');
+  fpx(30, 105, 40, 1, '#1b3324');
+}
+
+const SET_ROOM = makeSet(FW, FH, (r) => {
+  r(0, 0, FW, FH, '#6e4c35');
+  for (let y = 0; y < FH; y += 7) r(0, y, FW, 1, '#5c3f2c');
+  const rr = rng(9); for (let y = 0; y < FH; y += 7) r(Math.floor(rr() * FW), y, 1, 7, '#5c3f2c');
+  r(26, 92, 92, 36, '#7c5a8a'); r(28, 94, 88, 32, '#8a6898');   // tapete
+  // cama
+  r(28, 8, 88, 114, '#3f2a1e'); r(28, 8, 88, 8, '#33221a'); r(30, 16, 84, 104, '#e8e4ee');
+  r(36, 20, 32, 16, '#f6f4fa'); r(76, 20, 32, 16, '#f6f4fa'); r(36, 34, 32, 2, '#d9d4e4'); r(76, 34, 32, 2, '#d9d4e4');
+  // criados-mudos
+  r(4, 14, 20, 20, '#5b3f2c'); r(5, 15, 18, 18, '#6a4a34'); r(9, 19, 9, 9, '#cfc3a5'); r(11, 21, 5, 5, '#e8dfc4');
+  r(120, 14, 20, 20, '#5b3f2c'); r(121, 15, 18, 18, '#6a4a34'); r(121, 21, 18, 9, '#1b1b1f');
+});
+
+/* ---------- composições dos closes (fundos) ---------- */
+const SET_CLOSE_YARD = makeSet(FW, FH, (r) => {
+  r(0, 0, FW, FH, '#14251b');
+  for (let y = 0; y < 90; y += 6) r(0, y, FW, 3, '#16291e');
+  const rr = rng(21);
+  for (let i = 0; i < 46; i++) { const x = Math.floor(rr() * FW), h = 6 + Math.floor(rr() * 14); r(x, 112 - h, 2, h + 16, i % 2 ? '#1f3a29' : '#284a35'); }
+  r(0, 110, FW, 18, '#1a2f22');
+  for (let i = 0; i < 30; i++) { const x = Math.floor(rr() * FW); r(x, 104 + Math.floor(rr() * 8), 3, 24, '#0f1d14'); }
+  const leaf = (x, y, w, h, c) => r(x, y, w, h, c);
+  leaf(0, 0, 30, 18, '#1d3a28'); leaf(0, 18, 18, 14, '#1d3a28'); leaf(118, 0, 26, 22, '#1d3a28'); leaf(128, 22, 16, 12, '#1d3a28');
+  leaf(6, 4, 14, 8, '#285039'); leaf(124, 6, 14, 8, '#285039');
+});
+const SET_CLOSE_GATE = makeSet(FW, FH, (r) => {
+  r(0, 0, FW, FH, '#121a33');
+  for (let i = 0; i < FW; i += 9 + (i % 7)) r(i, 40 - (i % 13), 9, 60, '#0f1529');
+  r(0, 96, FW, 32, '#3d414d'); for (let i = 0; i < FW; i += 22) r(i, 96, 1, 32, '#34373f'); r(0, 110, FW, 1, '#34373f');
+  r(0, 94, FW, 2, '#4a4e5c');
+});
+const SET_CLOSE_DOOR = makeSet(FW, FH, (r) => {
+  r(0, 0, FW, FH, '#56607c'); r(0, 96, FW, 4, '#474f66');
+  r(44, 0, 56, 98, '#2d2119'); r(47, 0, 50, 98, '#4a3324');
+  r(51, 0, 18, 40, '#3e2b1e'); r(75, 0, 18, 40, '#3e2b1e'); r(51, 48, 18, 44, '#3e2b1e'); r(75, 48, 18, 44, '#3e2b1e');
+  r(88, 40, 4, 4, '#d8b45a');
+  r(40, 98, 64, 4, '#6d7080');
+  r(0, 102, FW, 26, '#4a4a52'); for (let i = 0; i < FW; i += 16) r(i, 102, 1, 26, '#3f3f47'); r(0, 114, FW, 1, '#3f3f47');
+  r(34, 102, 76, 7, '#7a5a3e'); r(34, 108, 76, 1, '#5e4530'); for (let i = 35; i < 110; i += 3) r(i, 109, 1, 1, '#6a4e36');
+});
+
+/* =====================================================================
+   ROTEIRO: tempos (segundos desde o início da cena)
+   ===================================================================== */
+const SUBS = [
+  [4.8, 9.6, null, 'Madrugada. 3h47 da manhã...'],
+  [14.6, 16.4, 'gabi', 'Filipe... acorda!'],
+  [16.6, 18.4, 'fil', 'Hmm... que foi?...'],
+  [19.0, 21.4, 'gabi', 'Tá ouvindo esse barulho? Vem do quintal!'],
+  [21.6, 23.3, 'gabi', 'Vem comigo ver o que é...'],
+  [23.5, 25.2, 'fil', 'Tá bom... tô indo...'],
+  [36.0, 38.4, 'gabi', 'Psiu... olha ali!'],
+  [47.0, 49.8, 'gabi', 'Ownnn... é um filhotinho!'],
+  [50.0, 53.6, 'gabi', 'Coitadinho... tá todo sujo de óleo na cabeça.'],
+  [55.0, 57.3, 'gabi', 'Olha ele, Filipe...'],
+  [57.5, 59.8, 'fil', 'Nossa... pequenininho.'],
+  [60.0, 62.8, 'gabi', 'Mas a gente não vai ficar com ele, tá?'],
+  [63.0, 67.2, 'fil', 'Tá bom... vamos deixar ele lá fora, depois do portão.'],
+  [76.0, 79.8, null, 'E assim, fechamos a porta para voltar a dormir...'],
+];
+const BUBBLES = [   // falas dentro da imagem: [início, fim, texto, x, y]  (coordenadas da tela 144x128)
+  [8.6, 10.4, 'mii...', null, null],
+  [34.0, 35.6, 'mi...', null, null],
+  [45.2, 47.0, 'miau...', 75, 68],
+  [81.5, 83.4, 'miau...', 79, 60],
+  [101.5, 106.5, 'tô com frio...', 79, 64],
+];
+const talking = (key, t) => SUBS.some(s => s[2] === key && t >= s[0] && t < s[1] - .2) && Math.floor(t * 7) % 2 === 0;
+
+/* ---------- os planos ---------- */
+const SHOTS = [
+  { t0: 4, t1: 11, fin: 1, fout: .6, draw: shotA },
+  { t0: 11, t1: 25.5, fin: .6, fout: .8, draw: shotB },
+  { t0: 25.5, t1: 30.5, fin: .5, fout: 0, draw: shotC },
+  { t0: 30.5, t1: 40.5, fin: 0, fout: 0, draw: shotD },
+  { t0: 40.5, t1: 44.5, fin: .3, fout: 0, draw: shotE },
+  { t0: 44.5, t1: 54, fin: 0, fout: .5, draw: shotF },
+  { t0: 54, t1: 68, fin: .5, fout: .6, draw: shotG },
+  { t0: 68, t1: 80, fin: .6, fout: 0, draw: shotH },
+  { t0: 80, t1: 86, fin: 0, fout: 0, draw: shotI },
+  { t0: 86, t1: 94, fin: 0, fout: 0, draw: shotJ },
+  { t0: 94, t1: 106, fin: 0, fout: 1.6, draw: shotK },
+];
+
+let bubbleNow = null;   // posição da fala na imagem, calculada pelo plano
+/* A — frente da casa, plano geral */
+function shotA(lt, t) {
+  cam = { x: lerp(116, 30, ease(seg(lt, .3, 6.8))), y: 0, z: 1 };
+  blitSet(SET_FRONT);
+  drawStars(STARS_FRONT, t); drawMoon(112, 18);
+  drawGate(0);
+  bubbleNow = { x: wf(156, 58)[0], y: wf(156, 58)[1] };
+  const [lx, ly] = wf(23, 34), [mx, my] = wf(112, 18);
+  lightPass('#55638f', [
+    lRadial(lx, ly + 34, 40, .9, '#ffe3b0', .1),
+    { mask: c => radialFill(c, mx, my, 8, '255,255,255', 1), glow: c => radialFill(c, mx, my, 26, '200,210,255', .12, .2) },
+  ]);
+}
+/* portão (aberto 0..1) */
+function drawGate(open) {
+  const w = Math.round(28 * (1 - open * .82));
+  fpx(46, 76, w, 2, '#1c1f2a'); fpx(46, 104, w, 2, '#1c1f2a');
+  const n = Math.max(2, Math.round(w / 3));
+  for (let i = 0; i <= n; i++) { const x = 46 + Math.round(i * (w - 1) / n); fpx(x, 76, 1, 32, '#1c1f2a'); fpx(x, 76, 1, 1, '#3b4157'); }
+}
+/* B — quarto, visto de cima */
+function shotB(lt, t) {
+  // plano aberto (relógio) e depois close nos travesseiros, aproximando devagar
+  cam = lt < 1.6 ? { x: 0, y: 0, z: 1 } : { x: lerp(36, 40, seg(lt, 1.6, 14.5)), y: lerp(13, 15, seg(lt, 1.6, 14.5)), z: 2 };
+  blitSet(SET_ROOM);
+  const breathe = Math.sin(t * 1.6) > 0 ? 1 : 0;
+  // cabeças nos travesseiros
+  const gEyes = lt < 2 ? 'closed' : (lt < 2.15 ? 'half' : 'open');
+  const gLook = lt < 2.8 ? 0 : lt < 3.4 ? -1 : lt < 7.6 ? 1 : lt < 9 ? -1 : 1;
+  const fEyes = lt < 5.6 ? 'closed' : lt < 12.5 ? 'half' : 'open';
+  const shake = lt > 3.6 && lt < 4.6 ? Math.round(Math.sin(lt * 30)) : 0;
+  drawSpreadHair(52, 18);
+  fgrid(headGrid('gabi', 'front', { eyes: gEyes, look: gLook, talk: talking('gabi', t) }), 46, 24, headPal(PEOPLE.gabi));
+  fgrid(headGrid('fil', 'front', { eyes: fEyes, look: 0, talk: talking('fil', t) }), 86 + shake, 24, headPal(PEOPLE.fil));
+  // cobertor
+  fpx(30, 38, 84, 80, '#7f97c4'); fpx(30, 38, 84, 4, '#a9bde0');
+  for (let y = 46; y < 118; y += 10) fpx(30, y, 84, 1, '#6f86b2');
+  for (let x = 40; x < 114; x += 12) fpx(x, 42, 1, 76, '#6f86b2');
+  fpx(38, 50 - breathe, 28, 1, '#93a9d3'); fpx(78, 50 + breathe - 1, 28, 1, '#93a9d3');
+  // mão dela no ombro dele
+  if (lt > 3.6 && lt < 4.8) { fpx(64, 40, 18, 2, PEOPLE.gabi.skin); fpx(80 + shake, 39, 3, 3, PEOPLE.gabi.skin); }
+  // relógio digital
+  drawDigits('03:47', 122, 23, '#ff5a4f');
+  const z = cam.z, P = (x, y) => wf(x, y);
+  const [cx, cy] = P(130, 25), [ax, ay] = P(13, 23);
+  lightPass('#3b4776', [
+    { mask: c => { const a = P(0, 40), b = P(30, 40), d = P(92, 128), e = P(40, 128); c.fillStyle = 'rgba(255,255,255,.55)'; c.beginPath(); c.moveTo(a[0], a[1]); c.lineTo(b[0], b[1]); c.lineTo(d[0], d[1]); c.lineTo(e[0], e[1]); c.closePath(); c.fill(); } },
+    { mask: c => radialFill(c, cx, cy, 14 * z, '255,255,255', .9), glow: c => radialFill(c, cx, cy, 12 * z, '255,70,60', .25, .2) },
+    lRadial(ax, ay, 9 * z, .5),
+    lRadial(...P(70, 30), 40, .25),
+  ]);
+}
+/* cabelo comprido espalhado no travesseiro (vista de cima), centrado em cx */
+const SPREAD_W = [3, 6, 8, 9, 9, 8, 8, 8, 8, 8, 7, 7, 7, 7, 7, 7, 6, 7, 6, 4];
+function drawSpreadHair(cx, y0) {
+  const p = PEOPLE.gabi;
+  SPREAD_W.forEach((w, i) => fpx(cx - w, y0 + i, w * 2, 1, p.hair));
+  // mechas
+  [[-7, 2, 4], [6, 2, 4], [-7, 9, 6], [6, 10, 6]].forEach(([dx, dy, h]) => fpx(cx + dx, y0 + dy, 1, h, p.hairHi));
+  fpx(cx - 2, y0 + 1, 4, 1, p.hairHi);
+}
+/* C — porta da cozinha se abre para o quintal */
+function shotC(lt, t) {
+  cam = { x: 176, y: 48, z: 2 };
+  blitSet(SET_YARD);
+  const open = ease(seg(lt, .5, 1.1));
+  fpx(206, 76, 15, 30, '#f2c46a'); fpx(206, 76, 15, 2, '#d9a54f');
+  fpx(206, 76, Math.max(2, Math.round(15 * (1 - open))), 30, '#4a3324');
+  const g = lt > 2 ? { x: lerp(213, 190, ease(seg(lt, 2, 4.6))) } : null;
+  const f = lt > 3 ? { x: lerp(213, 204, ease(seg(lt, 3, 5))) } : null;
+  let hand = null;
+  if (f) drawPerson('fil', f.x, GROUND_Y, { dir: -1, pose: 'walk', step: Math.floor(lt * 4) % 2, arms: 'rub', eyes: 'half' });
+  if (g) hand = drawPerson('gabi', g.x, GROUND_Y, { dir: -1, pose: 'walk', step: Math.floor(lt * 4) % 2, arms: 'flash', eyes: 'open' }).hand;
+  const L = [];
+  if (open > 0) {
+    const [dx, dy] = wf(206, 76);
+    L.push({ mask: c => { c.fillStyle = 'rgba(255,255,255,1)'; c.fillRect(dx, dy, 30, 60); c.fillStyle = 'rgba(255,255,255,.55)'; c.beginPath(); c.moveTo(dx, dy + 60); c.lineTo(dx + 30, dy + 60); c.lineTo(dx + 30 - 40 * open, FH); c.lineTo(dx - 60 * open, FH); c.closePath(); c.fill(); }, warm: '#ffd9a0' });
+  }
+  if (hand && lt > 1.5) { const [hx, hy] = wf(hand[0], hand[1]); L.push(lCone(hx, hy, hx - 90, FH, hx - 30, FH)); }
+  lightPass('#2b3352', L);
+}
+/* D — quintal: procurando com a lanterna */
+function shotD(lt, t) {
+  const gx = lerp(200, 78, seg(lt, 0, 6.5));
+  const fxp = lerp(216, 96, seg(lt, .3, 7));
+  cam = { x: clamp(gx - 70, 0, 96), y: 0, z: 1 };
+  blitSet(SET_YARD);
+  drawStars(STARS_YARD, t);
+  drawBush(t, lt > 3.5 && lt < 4.3 ? 1 : lt > 7.6 && lt < 8.2 ? 1 : 0);
+  const walking = lt < 6.5;
+  drawPerson('fil', fxp, GROUND_Y, { dir: -1, pose: lt < 7 ? 'walk' : 'stand', step: Math.floor(lt * 4 + 1) % 2, arms: lt < 4 ? 'rub' : 'down', eyes: lt < 5.5 ? 'half' : 'open', talk: talking('fil', t) });
+  const hand = drawPerson('gabi', gx, GROUND_Y, { dir: -1, pose: walking ? 'walk' : 'stand', step: Math.floor(lt * 4) % 2, arms: 'flash', eyes: 'open', talk: talking('gabi', t) }).hand;
+  const [hx, hy] = wf(hand[0], hand[1]);
+  const aim = ease(seg(lt, 7.4, 8.2));
+  const tx = lerp(hx - 46, wf(50, 98)[0], aim), ty = lerp(FH, wf(50, 98)[1] + 6, aim);
+  bubbleNow = { x: wf(52, 86)[0], y: wf(52, 86)[1] };
+  lightPass('#20263f', [lCone(hx, hy, tx - 16, ty + 4, tx + 16, ty + 10)]);
+}
+/* E — a luz da lanterna procurando no escuro */
+function shotE(lt, t) {
+  cam = { x: 26, y: 62, z: 3 };
+  blitSet(SET_YARD);
+  drawBush(t, 0);
+  const path = [[20, 30, 0], [110, 36, 1.1], [34, 96, 2.2], [69, 104, 3.0]];
+  let px = path[0][0], py = path[0][1];
+  for (let i = 1; i < path.length; i++) {
+    const u = ease(seg(lt, path[i - 1][2], path[i][2]));
+    if (lt >= path[i - 1][2]) { px = lerp(path[i - 1][0], path[i][0], u); py = lerp(path[i - 1][1], path[i][1], u); }
+  }
+  lightPass('#0b0f1e', [{ mask: c => radialFill(c, px, py, 22, '255,255,255', 1, .7), glow: c => radialFill(c, px, py, 20, '255,236,180', .08, .5) }]);
+  if (lt > 2.7) {   // olhinhos brilhando no meio da moita
+    const blink = lt > 3.45 && lt < 3.6;
+    const [ex, ey] = wf(48, 99);
+    if (!blink) { fx.fillStyle = '#e8f08a'; fx.fillRect(ex, ey, 3, 3); fx.fillRect(ex + 9, ey, 3, 3); fx.fillStyle = '#ffffff'; fx.fillRect(ex + 2, ey, 1, 1); fx.fillRect(ex + 11, ey, 1, 1); }
+  }
+}
+/* F — close no filhote */
+function shotF(lt, t) {
+  cam = { x: 0, y: 0, z: 1 };
+  blitSet(SET_CLOSE_YARD);
+  const jit = Math.floor(t * 12) % 2;   // tremendo de frio/medo
+  const blink = (lt > 7 && lt < 7.18) || (lt > 3.2 && lt < 3.35);
+  const eyes = blink ? 'closed' : 'shine';
+  bigKitten(40 + jit, 66, 2, { body: 'sit', eyes, tail: 'up', headDx: lt > 4.5 && lt < 7 ? 1 : 0, headDy: lt > 5.5 && lt < 7 ? 1 : 0 });
+  for (let i = 0; i < 9; i++) fpx(28 + i * 11, 116 - (i % 3) * 3, 3, 14, '#0f1d14');   // capim na frente
+  lightPass('#151a2e', [{ mask: c => radialFill(c, 72, 92, 52, '255,255,255', 1, .5), glow: c => radialFill(c, 72, 92, 46, '255,236,180', .07, .4) }]);
+}
+/* G — plano médio: ela mostra o filhote para ele */
+function shotG(lt, t) {
+  cam = { x: 50, y: 58, z: 2 };
+  blitSet(SET_YARD);
+  drawBush(t, 0);
+  const kitPose = 'sit';
+  drawPerson('gabi', 72, GROUND_Y, { dir: 1, pose: 'stand', arms: lt < 9.5 ? 'offer' : 'hold', kitten: kitPose, eyes: 'open', talk: talking('gabi', t) });
+  const hand = drawPerson('fil', 100, GROUND_Y, { dir: -1, pose: 'stand', arms: lt > 1 && lt < 3 ? 'rub' : 'flash', eyes: lt < 2 ? 'half' : 'open', talk: talking('fil', t) }).hand;
+  const L = [lRadial(wf(84, 84)[0], wf(84, 84)[1], 70, .55)];
+  if (!(lt > 1 && lt < 3)) { const [hx, hy] = wf(hand[0], hand[1]); L.push(lCone(hx, hy, hx - 34, hy - 24, hx - 34, hy + 4, .6), lRadial(...wf(84, 84), 22, .6)); }
+  lightPass('#262d4a', L);
+}
+/* H — frente: deixam o filhote depois do portão e voltam para dentro */
+function shotH(lt, t) {
+  // G carrega o filhote até a calçada, F abre o portão
+  const gPath = [[0, 128], [2.4, 58], [3.3, 30], [3.9, 30], [4.9, 58], [9.4, 182]];
+  const fPath = [[0, 146], [1.8, 84], [4.6, 84], [5.2, 96], [9.6, 186]];
+  const at = (path) => { for (let i = 1; i < path.length; i++) if (lt <= path[i][0]) { const u = seg(lt, path[i - 1][0], path[i][0]); return [lerp(path[i - 1][1], path[i][1], u), path[i][1] !== path[i - 1][1], Math.sign(path[i][1] - path[i - 1][1])]; } const l = path[path.length - 1]; return [l[1], false, 1]; };
+  const [gx, gMoving, gDir] = at(gPath), [fxx, fMoving, fDir] = at(fPath);
+  cam = { x: lerp(0, 104, ease(seg(lt, 5.2, 9.2))), y: 0, z: 1 };
+  blitSet(SET_FRONT);
+  drawStars(STARS_FRONT, t); drawMoon(112, 18);
+  const gateOpen = ease(seg(lt, 1.6, 2.4)) * (1 - ease(seg(lt, 4.6, 5.0)));
+  const carrying = lt < 3.4;
+  const crouch = lt > 3.3 && lt < 3.95;
+  if (!carrying) tinyKitten('sit', 23, GROUND_F, false);
+  // porta abre e fecha; luz da janela acende e apaga
+  const doorOpen = seg(lt, 8.6, 9.0) * (1 - seg(lt, 10.0, 10.4));
+  if (doorOpen > 0) { fpx(176, 78, 16, 30, '#f2c46a'); fpx(176, 78, Math.max(2, Math.round(16 * (1 - doorOpen))), 30, '#4a3324'); }
+  const winOn = lt > 10.5 && lt < 11.5;
+  if (winOn) { fpx(204, 62, 11, 10, '#f3c46a'); fpx(217, 62, 11, 10, '#f3c46a'); fpx(204, 73, 11, 11, '#f3c46a'); fpx(217, 73, 11, 11, '#f3c46a'); }
+  if (lt < 10.1) drawPerson('fil', fxx, GROUND_F, { dir: fMoving ? fDir : -1, pose: fMoving ? 'walk' : 'stand', step: Math.floor(lt * 4 + 1) % 2, arms: lt > 1.4 && lt < 2.4 ? 'reach' : 'down', eyes: 'open' });
+  drawGate(gateOpen);
+  if (lt < 9.9) drawPerson('gabi', gx, GROUND_F, { dir: gMoving ? gDir : -1, pose: crouch ? 'crouch' : gMoving ? 'walk' : 'stand', step: Math.floor(lt * 4) % 2, arms: carrying ? 'hold' : crouch ? 'reach' : 'down', kitten: carrying ? 'sit' : null, eyes: 'open' });
+  const [lx, ly] = wf(23, 34);
+  const L = [lRadial(lx, ly + 36, 44, .95, '#ffe3b0', .12)];
+  if (doorOpen > 0 || winOn) { const [wx, wy] = doorOpen > 0 ? wf(176, 78) : wf(204, 62); L.push(doorOpen > 0 ? lRect(wx, wy, 16, 30) : lRect(wx, wy, 24, 22)); }
+  lightPass('#55638f', L);
+}
+/* I — close: o filhote sozinho, atrás das grades do portão */
+function shotI(lt, t) {
+  cam = { x: 0, y: 0, z: 1 };
+  blitSet(SET_CLOSE_GATE);
+  const jit = Math.floor(t * 10) % 2;
+  const eyes = lt < 3.4 ? 'up' : lt < 3.55 ? 'closed' : 'shine';
+  bigKitten(44 + jit, 58, 2, { body: 'sit', eyes, headDy: lt > 3.6 ? 1 : 0, tail: 'up' });
+  for (let x = 6; x < FW; x += 16) { fx.fillStyle = '#0d1018'; fx.fillRect(x, 0, 4, FH); fx.fillStyle = '#2a3044'; fx.fillRect(x, 0, 1, FH); }
+  fx.fillStyle = '#0d1018'; fx.fillRect(0, 10, FW, 4); fx.fillRect(0, 112, FW, 4);
+  lightPass('#4a5583', [lRadial(30, 20, 110, .9, '#ffe0a8', .06)]);
+}
+/* J — ele passa espremido entre as grades */
+function shotJ(lt, t) {
+  cam = { x: 0, y: 0, z: 1 };
+  blitSet(SET_CLOSE_GATE);
+  fx.fillStyle = '#3d414d'; fx.fillRect(0, 96, 64, 32);
+  fx.fillStyle = '#4a4a52'; fx.fillRect(64, 96, FW - 64, 32);
+  // filhote: chega, abaixa, se espreme, passa e sai correndo
+  const x = lt < 1.6 ? lerp(-50, 6, seg(lt, 0, 1.6)) : lt < 4.4 ? lerp(6, 34, seg(lt, 1.6, 4.4)) : lerp(34, 150, seg(lt, 4.4, 7.6));
+  const squeeze = lt > 1.6 && lt < 4.4;
+  const wig = squeeze ? (Math.floor(t * 9) % 2) : 0;
+  const body = squeeze ? 'crouch' : (Math.floor(t * 8) % 2 ? 'run1' : 'run2');
+  bigKitten(x + wig, 60, 2, { body, eyes: squeeze ? 'right' : 'right', tail: squeeze ? 'swish' : 'up' });
+  // grade (vista de lado): as barras ficam na frente
+  for (const bx of [62, 70]) { fx.fillStyle = '#0d1018'; fx.fillRect(bx, 0, 3, 100); fx.fillStyle = '#2a3044'; fx.fillRect(bx, 0, 1, 100); }
+  fx.fillStyle = '#0d1018'; fx.fillRect(58, 8, 20, 4); fx.fillRect(58, 94, 20, 3);
+  lightPass('#4a5583', [lRadial(10, 20, 90, .7, '#ffe0a8', .05)]);
+}
+/* K — na frente da porta: "tô com frio..." */
+function shotK(lt, t) {
+  cam = { x: 0, y: 0, z: 1 };
+  blitSet(SET_CLOSE_DOOR);
+  const walking = lt < 1.6;
+  const x = walking ? lerp(-50, 44, seg(lt, 0, 1.6)) : 44;
+  const sitting = !walking;
+  const jit = sitting ? Math.floor(t * 11) % 2 : 0;
+  const eyes = lt < 2 ? 'right' : lt < 6 ? 'up' : lt < 6.15 ? 'closed' : 'shine';
+  bigKitten(x + jit, 62, 2, sitting ? { body: 'sit', eyes, tail: 'up', headDy: lt > 9 ? 1 : 0 } : { body: Math.floor(t * 8) % 2 ? 'run1' : 'run2', eyes: 'right', tail: 'up' });
+  // fumacinha da respiração no frio
+  if (sitting) {
+    const ph = (lt - 2) % 2.4;
+    if (ph < 1.2) { const a = (1 - ph / 1.2) * .6; fx.fillStyle = `rgba(235,240,255,${a.toFixed(2)})`; fx.fillRect(x + 46 + ph * 6, 76 - ph * 8, 3, 2); fx.fillRect(x + 48 + ph * 7, 74 - ph * 9, 2, 2); }
+  }
+  // folha voando com o vento
+  if (lt > 2.6 && lt < 5.4) { const u = seg(lt, 2.6, 5.4); fx.fillStyle = '#9a6a3a'; fx.fillRect(lerp(-6, 150, u), 100 - Math.sin(u * 9) * 8 - u * 20, 3, 2); }
+  lightPass('#46527e', [lRadial(120, 10, 120, .35), lRadial(x + 26, 84, 46, .55, '#dfe6ff')]);
+}
+
+/* ---------- quadro a quadro ---------- */
+let filmLastSub = -1, filmLastBub = -1;
+function drawFilm(t) {
+  fx.imageSmoothingEnabled = false;
+  fx.globalCompositeOperation = 'source-over';
+  fx.fillStyle = '#000'; fx.fillRect(0, 0, FW, FH);
+  const shot = SHOTS.find(s => t >= s.t0 && t < s.t1);
+  bubbleNow = null;
+  if (shot) {
+    shot.draw(t - shot.t0, t);
+    let a = 0;
+    if (shot.fin && t < shot.t0 + shot.fin) a = 1 - (t - shot.t0) / shot.fin;
+    if (shot.fout && t > shot.t1 - shot.fout) a = Math.max(a, (t - (shot.t1 - shot.fout)) / shot.fout);
+    if (a > 0) { fx.fillStyle = `rgba(0,0,0,${Math.min(1, a).toFixed(3)})`; fx.fillRect(0, 0, FW, FH); }
+  }
+  filmOut.imageSmoothingEnabled = false;
+  filmOut.drawImage(fb, 0, 0, filmCv.width, filmCv.height);
+  // título
+  fTitle.style.opacity = t > .6 && t < 3.3 ? 1 : 0;
+  // legendas
+  const si = SUBS.findIndex(s => t >= s[0] && t < s[1]);
+  if (si !== filmLastSub) {
+    filmLastSub = si;
+    if (si < 0) fSub.classList.remove('show');
+    else {
+      const [, , who, text] = SUBS[si];
+      fSub.className = 'fsub show' + (who ? ' ' + who : ' narr');
+      fSub.innerHTML = who ? `<b>${PEOPLE[who].name}:</b> ${text}` : text;
+    }
+  }
+  // balão dentro da imagem
+  const bi = BUBBLES.findIndex(b => t >= b[0] && t < b[1]);
+  if (bi < 0) { if (filmLastBub >= 0) fBub.classList.remove('show'); filmLastBub = -1; }
+  else {
+    const b = BUBBLES[bi];
+    const pos = b[3] != null ? { x: b[3], y: b[4] } : bubbleNow;
+    if (pos) {
+      if (bi !== filmLastBub) { fBub.textContent = b[2]; fBub.classList.toggle('big', b[2].length > 8); void fBub.offsetWidth; fBub.classList.add('show'); filmLastBub = bi; }
+      fBub.style.left = (pos.x * film.k) + 'px'; fBub.style.top = (pos.y * film.k) + 'px';
+    }
+  }
+}
+
+/* ---------- tamanho na tela (pixels inteiros) ---------- */
+const film = { k: 1, playing: false, t0: 0, clock: 'perf', src: null, audio: null, audioReady: null, ended: false };
+function filmResize() {
+  const dpr = window.devicePixelRatio || 1;
+  const availW = Math.min(window.innerWidth - 20, 620), availH = window.innerHeight * .64;
+  const k = Math.max(1, Math.floor(Math.min(availW / FW, availH / FH) * dpr));
+  filmCv.width = FW * k; filmCv.height = FH * k;
+  film.k = k / dpr;
+  filmCv.style.width = FW * film.k + 'px'; filmCv.style.height = FH * film.k + 'px';
+}
+window.addEventListener('resize', () => { if (film.playing) filmResize(); });
+
+/* =====================================================================
+   TRILHA SONORA DA CENA (montada de uma vez, sem pressa, antes de tocar)
+   ===================================================================== */
+function buildFilmAudio(oc, meow) {
+  const R = (a, b) => a + Math.random() * (b - a);
+  const L = FILM_LEN;
+  const master = oc.createGain(); master.gain.value = FILM_VOL; master.connect(oc.destination);
+  const pan = (p, dest) => { const n = oc.createStereoPanner ? oc.createStereoPanner() : oc.createGain(); if (n.pan) n.pan.value = p; n.connect(dest); return n; };
+  const filt = (type, f, q = .7) => { const n = oc.createBiquadFilter(); n.type = type; n.frequency.value = f; n.Q.value = q; return n; };
+  const nb = oc.createBuffer(1, oc.sampleRate * 2, oc.sampleRate);
+  { const d = nb.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; }
+
+  // eco suave (reverberação barata: atrasos com realimentação)
+  const verbIn = oc.createGain(), verbOut = oc.createGain(); verbOut.gain.value = .3; verbOut.connect(master);
+  [.0473, .0557, .0631, .0709].forEach((d, i) => {
+    const dl = oc.createDelay(.2); dl.delayTime.value = d; const g = oc.createGain(); g.gain.value = .8;
+    const lp = filt('lowpass', 2800); verbIn.connect(dl); dl.connect(lp); lp.connect(g); g.connect(dl);
+    lp.connect(pan(i % 2 ? .5 : -.5, verbOut));
+  });
+
+  // ---- fundo noturno: grilos + vento; abafado dentro do quarto
+  const bed = oc.createGain(), bedLP = filt('lowpass', 16000, .5);
+  bed.connect(bedLP); bedLP.connect(master);
+  const bg = bed.gain;
+  bg.setValueAtTime(0, 0); bg.linearRampToValueAtTime(1, 4);
+  bg.setValueAtTime(1, 11); bg.setValueAtTime(.55, 11.02); bg.setValueAtTime(.55, 25.5); bg.setValueAtTime(1, 25.52);
+  bg.setValueAtTime(1, 104); bg.linearRampToValueAtTime(0, 107.5);
+  bedLP.frequency.setValueAtTime(16000, 0); bedLP.frequency.setValueAtTime(650, 11.02); bedLP.frequency.setValueAtTime(16000, 25.52);
+  const windG = oc.createGain(); windG.gain.value = .85; windG.connect(bed);
+  buildAmbience(oc, windG, 'w', { gust: .4 }).schedule(L);
+  [[-.6, 4400, .028], [.55, 4750, .022], [.05, 3950, .017]].forEach(([p, f, v]) => {
+    const o = oc.createOscillator(), g = oc.createGain(); o.frequency.value = f; g.gain.value = 0;
+    o.connect(g); g.connect(pan(p, bed)); o.start(0); o.stop(L);
+    let t = R(.3, 1.5);
+    while (t < L) {
+      const n = Math.random() < .3 ? 4 : 3;
+      for (let k = 0; k < n; k++) { const q = t + k * .034; g.gain.setValueAtTime(0, q); g.gain.linearRampToValueAtTime(v, q + .005); g.gain.linearRampToValueAtTime(0, q + .024); }
+      t += R(.5, 1.1); if (Math.random() < .12) t += R(1.5, 3.5);
+    }
+  });
+
+  // ---- efeitos
+  function noise(t, dur, type, f, q, vol, p = 0, att = .01, dest = master) {
+    const s = oc.createBufferSource(); s.buffer = nb; s.loop = true;
+    const fl = filt(type, f, q), g = oc.createGain();
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + att); g.gain.setTargetAtTime(0, t + Math.max(att, dur * .5), dur * .25);
+    s.connect(fl); fl.connect(g); g.connect(pan(p, dest)); s.start(t, R(0, 1.5)); s.stop(t + dur + .5);
+  }
+  function tone(t, f0, f1, dur, vol, type = 'sine', p = 0, dest = master) {
+    const o = oc.createOscillator(), g = oc.createGain(); o.type = type;
+    o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f1, t + dur);
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + .004); g.gain.setTargetAtTime(0, t + .01, dur / 4);
+    o.connect(g); g.connect(pan(p, dest)); o.start(t); o.stop(t + dur + .3);
+  }
+  function meowAt(t, rate, vol, lp = 16000, p = 0) {
+    if (!meow) return;
+    const s = oc.createBufferSource(), g = oc.createGain(), fl = filt('lowpass', lp, .5);
+    s.buffer = meow; s.playbackRate.value = rate; g.gain.value = vol;
+    s.connect(fl); fl.connect(g); g.connect(pan(p, master)); s.start(t);
+  }
+  // sequência de ruídos curtos numa única cadeia (passos, farfalhar): poucos nós = render rápido
+  function noiseTrain(list, type, q, p = 0, dest = master) {   // list: [t, dur, f, vol, att]
+    if (!list.length) return;
+    const s = oc.createBufferSource(); s.buffer = nb; s.loop = true;
+    const fl = filt(type, list[0][2], q), g = oc.createGain(); g.gain.value = 0;
+    list.forEach(([t, dur, f, vol, att]) => {
+      fl.frequency.setValueAtTime(f, t);
+      g.gain.setTargetAtTime(vol, t, att / 3); g.gain.setTargetAtTime(0, t + Math.max(att, dur * .5), dur * .25);
+    });
+    const end = list[list.length - 1][0] + list[list.length - 1][1] + .5;
+    s.connect(fl); fl.connect(g); g.connect(pan(p, dest)); s.start(list[0][0], R(0, 1.5)); s.stop(end);
+  }
+  function steps(t0, t1, every, vol, f = 900, p = 0) { const L = []; for (let t = t0; t < t1; t += every * R(.9, 1.1)) L.push([t, .07, f * R(.8, 1.2), vol * R(.7, 1), .005]); noiseTrain(L, 'bandpass', 1.2, p); }
+  function creak(t, dur, f0, f1, vol, bp, p = 0) {
+    const o = oc.createOscillator(), am = oc.createOscillator(), amg = oc.createGain(), g = oc.createGain(), fl = filt('bandpass', bp, 3);
+    o.type = 'sawtooth'; o.frequency.setValueAtTime(f0, t); o.frequency.linearRampToValueAtTime(f1, t + dur);
+    am.frequency.value = 34; amg.gain.value = vol * .5; am.connect(amg); amg.connect(g.gain);
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + .08); g.gain.setValueAtTime(vol, t + dur - .15); g.gain.linearRampToValueAtTime(0, t + dur);
+    o.connect(fl); fl.connect(g); g.connect(pan(p, master)); o.start(t); o.stop(t + dur + .05); am.start(t); am.stop(t + dur + .05);
+  }
+  function clank(t, vol, p = 0) { [523, 1187, 1803, 2420, 3150].forEach((f, i) => tone(t, f, f * .995, .9 - i * .12, vol / (1 + i * .6), 'sine', p, verbIn)); [523, 1187].forEach(f => tone(t, f, f, .5, vol * .6, 'sine', p)); noise(t, .05, 'highpass', 2000, .7, vol * .8, p, .002); }
+  function thud(t, vol, p = 0) { tone(t, 110, 48, .35, vol, 'sine', p); noise(t, .14, 'lowpass', 380, .7, vol * .5, p, .003); tone(t + .05, 1900, 1800, .03, vol * .12, 'square', p); }
+  function rustle(t, dur, vol, p = 0) { const L = []; for (let k = 0; k < dur / .05; k++) L.push([t + k * .05 + R(0, .02), .06, R(2000, 4200), vol * R(.3, 1), .004]); noiseTrain(L, 'bandpass', .9, p); }
+
+  meowAt(8.6, 1.22, .22, 1500, -.4);               // longe, vindo do quintal
+  rustle(13.6, .5, .03, -.2);                       // ela se mexe na cama
+  noise(14.6, 1, 'bandpass', 900, .6, .05, .1, .2); // cutucando ele
+  meowAt(12.3, 1.22, .3, 600, -.6); meowAt(18.4, 1.22, .32, 600, -.6);
+  rustle(23.8, .7, .035, 0);
+  noise(26.0, .06, 'bandpass', 2400, 2, .06, .2, .002);       // trinco
+  creak(26.05, .75, 170, 240, .045, 1100, .2);                // porta rangendo
+  tone(27.0, 2300, 2200, .02, .06, 'square', .1); tone(27.07, 1800, 1700, .02, .05, 'square', .1);   // clique da lanterna
+  steps(28.0, 37.0, .36, .05, 800, 0); steps(28.6, 37.5, .4, .04, 700, .2);
+  rustle(34.0, .8, .05, -.5); meowAt(34.1, 1.28, .3, 3000, -.5);
+  rustle(38.1, .6, .045, -.4);
+  meowAt(45.2, 1.2, .85, 16000, 0);
+  meowAt(65.8, 1.25, .5, 9000, 0);
+  steps(68.0, 70.3, .36, .05, 1000, 0); steps(68.0, 69.8, .4, .045, 900, .2);
+  creak(69.6, 1.0, 520, 430, .035, 1500, -.2);      // portão rangendo
+  noise(71.1, .3, 'bandpass', 1500, .8, .03, -.5, .05);
+  clank(72.6, .05, -.2);                            // portão fechando
+  steps(73.1, 77.4, .38, .05, 1000, 0); steps(73.3, 77.6, .42, .045, 900, .2);
+  creak(76.6, .5, 160, 210, .03, 1000, .4);
+  thud(78.2, .32, .4);                              // porta da frente fechando
+  meowAt(81.5, 1.18, .55, 16000, 0);
+  noise(87.6, 2.2, 'bandpass', 2600, .8, .012, 0, .3);     // se espremendo
+  tone(90.4, 1568, 1760, .12, .03, 'sine', .3, verbIn);
+  steps(90.4, 93.6, .17, .02, 1800, .3); steps(94.0, 95.6, .17, .02, 1800, -.2);
+  noise(96.6, 3, 'lowpass', 520, .7, .14, 0, 1.2, bed);    // rajada de vento
+  meowAt(101.5, 1.15, .8, 16000, 0);
+
+  // ---- música de caixinha (composição original), entra quando acham o filhote
+  const mus = oc.createGain(); mus.connect(master); mus.connect(verbIn);
+  mus.gain.setValueAtTime(0, 44.8); mus.gain.linearRampToValueAtTime(.8, 47);
+  mus.gain.setValueAtTime(.8, 104); mus.gain.linearRampToValueAtTime(0, 107.8);
+  const mf = m => 440 * Math.pow(2, (m - 69) / 12);
+  // as notas são sintetizadas direto num buffer (muito mais leve que centenas de osciladores)
+  const SR = oc.sampleRate, mbuf = new Float32Array(Math.ceil(L * SR));
+  function mbox(t, m, vol) {
+    const f = mf(m), tau = clamp(1.05 - (m - 60) * .02, .35, 1.1);
+    [[1, 1, 1], [2, .26, .55], [3, .08, .35], [4.2, .05, .2]].forEach(([h, a, tk]) => {
+      const w = 2 * Math.PI * f * h / SR, dec = Math.exp(-1 / (tau * tk * SR)), att = Math.round(.004 * SR);
+      const i0 = Math.round(t * SR), n = Math.min(mbuf.length - i0, Math.round(tau * tk * 6 * SR));
+      const c = Math.cos(w), sn = Math.sin(w); let x = 0, y = 1, env = vol * a;   // fasor girando: seno sem custo
+      for (let i = 0; i < n; i++) {
+        const nx = x * c + y * sn; y = y * c - x * sn; x = nx;
+        const e = i < att ? vol * a * i / att : (env *= dec);
+        mbuf[i0 + i] += x * e;
+      }
+    });
+  }
+  const BEAT = .75, BAR = BEAT * 3, M0 = 45;
+  const CH = { C: [48, 64, 67], Am: [45, 60, 64], F: [41, 57, 60], G: [43, 59, 62], Em: [40, 55, 59], GB: [47, 62, 67], Fm: [41, 56, 60] };
+  const SONG = [   // [acorde, [[tempo, nota], ...]]
+    ['C', [[0, 76], [2, 79]]], ['Am', [[0, 81], [1, 79], [2, 76]]], ['F', [[0, 77], [2, 81]]], ['G', [[0, 79]]],
+    ['C', [[0, 76], [1, 79], [2, 84]]], ['Em', [[0, 83], [2, 79]]], ['F', [[0, 81], [1, 79], [2, 77]]], ['G', [[0, 74], [1, 79]]],
+    ['F', [[0, 84], [2, 81]]], ['G', [[0, 83], [1, 81], [2, 79]]], ['Em', [[0, 79], [2, 76]]], ['Am', [[0, 81]]],
+    ['Am', [[0, 76], [2, 72]]], ['F', [[0, 74], [1, 72], [2, 69]]], ['C', [[0, 67], [2, 72]]], ['G', [[0, 71]]],
+    ['Am', [[0, 72], [1, 76], [2, 81]]], ['F', [[0, 79], [2, 77]]],
+    ['C', [[0, 76], [2, 79]]], ['GB', [[0, 74], [1, 79], [2, 83]]], ['Am', [[0, 84], [2, 83]]], ['G', [[0, 81], [1, 79], [2, 74]]],
+    ['F', [[0, 81], [2, 84]]], ['Fm', [[0, 80]]],
+  ];
+  SONG.forEach(([ch, mel], i) => {
+    const t = M0 + i * BAR, c = CH[ch];
+    mbox(t, c[0], .07); mbox(t + BEAT, c[1], .045); mbox(t + BEAT * 2, c[2], .045);
+    mel.forEach(([b, n]) => mbox(t + b * BEAT, n, .11));
+  });
+  const tEnd = M0 + SONG.length * BAR;   // acorde final (bem na hora do "tô com frio")
+  [48, 55, 60, 64, 67, 72, 76].forEach((n, i) => mbox(tEnd + i * .28, n, i < 2 ? .07 : .08));
+  mbox(tEnd + 2.2, 84, .07);
+  const mb = oc.createBuffer(1, mbuf.length, SR); mb.getChannelData(0).set(mbuf);
+  const ms = oc.createBufferSource(); ms.buffer = mb; ms.connect(mus); ms.start(0);
+  return tEnd;
+}
+
+/* prepara o áudio da cena (começa assim que apertam Iniciar) */
+function prepareFilm() {
+  if (film.audioReady) return film.audioReady;
+  film.audioReady = (async () => {
+    try {
+      ensureAudio();
+      const OACx = window.OfflineAudioContext || window.webkitOfflineAudioContext;
+      if (!OACx || !audioCtx) return null;
+      const bufs = loadMeows();
+      const meow = bufs ? await bufs.gato : null;
+      const sr = window.OfflineAudioContext ? 32000 : 44100;
+      const oc = new OACx(2, Math.ceil(FILM_LEN * sr), sr);
+      buildFilmAudio(oc, meow);
+      return await new Promise((res, rej) => {
+        let done = false; const fin = b => { if (!done) { done = true; res(b); } };
+        oc.oncomplete = e => fin(e.renderedBuffer);
+        const pr = oc.startRendering(); if (pr && pr.then) pr.then(fin, rej);
+      });
+    } catch (e) { console.warn('cena sem som:', e); return null; }
+  })();
+  return film.audioReady;
+}
+
+/* toca a cena: espera 5 s no escuro e começa */
+async function startFilm(offset = 0, delay = 5) {
+  filmResize();
+  filmEl.classList.remove('hidden');
+  drawFilm(0);
+  const t0 = performance.now();
+  const buf = await Promise.race([prepareFilm(), wait((delay + 15) * 1000).then(() => null)]);
+  const left = delay * 1000 - (performance.now() - t0);
+  if (left > 0) await wait(left);
+  ensureAudio();
+  if (buf && audioCtx) {
+    const src = audioCtx.createBufferSource(); src.buffer = buf; src.connect(audioCtx.destination);
+    const at = audioCtx.currentTime + .1;
+    src.start(at, offset);
+    film.src = src; film.clock = 'audio'; film.t0 = at - offset;
+  } else { film.clock = 'perf'; film.t0 = performance.now() / 1000 - offset; }
+  film.playing = true;
+  requestAnimationFrame(filmTick);
+}
+const filmTime = () => film.clock === 'audio' ? audioCtx.currentTime - film.t0 : performance.now() / 1000 - film.t0;
+function filmTick() {
+  if (!film.playing) return;
+  const t = filmTime();
+  drawFilm(Math.max(0, t));
+  if (t >= FILM_LEN) { film.playing = false; endFilm(); return; }
+  requestAnimationFrame(filmTick);
+}
+function endFilm() {
+  fSub.classList.remove('show'); fBub.classList.remove('show');
+  fEnd.classList.add('show');
+}
+
+/* testes: ?filme (vai direto para a cena) ou ?filme=40 (começa aos 40 s) */
+const FILM_PARAM = /[?&]filme(?:=(\d+(?:\.\d+)?))?/.exec(location.search);
+if (FILM_PARAM) {
+  started = true; hideBall(); stopAmbience();
+  document.getElementById('intro').classList.add('hidden');
+  prepareFilm();
+  startFilm(+(FILM_PARAM[1] || 0), FILM_PARAM[1] ? 0 : 1);
+}
+if (/[?&]teste\b/.test(location.search)) {
+  window.__filmDraw = t => { filmResize(); filmEl.classList.remove('hidden'); film.playing = false; drawFilm(t); return fb.toDataURL(); };
+  window.__filmAudio = async () => {
+    const b = await prepareFilm(); if (!b) return null;
+    const L = b.getChannelData(0), Rr = b.getChannelData(1), out = new Int16Array(L.length * 2);
+    for (let i = 0; i < L.length; i++) { out[2 * i] = Math.max(-1, Math.min(1, L[i])) * 32767; out[2 * i + 1] = Math.max(-1, Math.min(1, Rr[i])) * 32767; }
+    let s = ''; const u8 = new Uint8Array(out.buffer);
+    for (let i = 0; i < u8.length; i += 32768) s += String.fromCharCode.apply(null, u8.subarray(i, i + 32768));
+    return { b64: btoa(s), sr: b.sampleRate };
+  };
+}
 
 document.getElementById('again').addEventListener('click', () => location.reload());
 
