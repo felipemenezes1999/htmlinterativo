@@ -2174,10 +2174,10 @@ document.addEventListener('pointermove', e => {
 
 /* =====================================================================
    12. SOM AMBIENTE (natureza) — só na tela inicial
-   Vento, folhas das árvores e passarinhos, gerados ao vivo pelo navegador:
+   Vento e passarinhos, gerados ao vivo pelo navegador:
    não há gravação em loop, então nunca há emenda entre fim e começo.
-   O vento muda de força o tempo todo (rajadas), as folhas farfalham junto
-   com as rajadas e os passarinhos cantam em momentos e lados aleatórios.
+   O vento muda de força o tempo todo (rajadas) e os passarinhos cantam
+   em momentos e lados aleatórios.
    Começa no primeiro toque na tela (o celular não deixa tocar som antes)
    e, ao apertar Iniciar, vai diminuindo até o silêncio.
    ===================================================================== */
@@ -2185,7 +2185,7 @@ const AMB_VOL = 1.15;           // volume geral do ambiente
 const AMB_FADE_IN = 4;       // s
 const AMB_FADE_OUT = 4.5;    // s
 
-function buildAmbience(ac, out, parts = 'wlb') {
+function buildAmbience(ac, out, parts = 'wb') {
   const R = (a, b) => a + Math.random() * (b - a);
   const nodes = [];
   function noiseBuf(sec) {
@@ -2210,14 +2210,6 @@ function buildAmbience(ac, out, parts = 'wlb') {
     src.connect(bp).connect(gb).connect(pn);           // leve "assobio" do vento
     if (parts.includes('w')) pn.connect(out);
     return { lp, bp, g, gb };
-  });
-  /* --- folhas: ruído agudo com "tremidinhas" rápidas --- */
-  const leaves = [-.35, .45].map((p, i) => {
-    const hp = filt('highpass', 1300, .6), bp = filt('bandpass', 3500, .6), lp = filt('lowpass', 6500, .5);
-    const g = gain(0), fl = gain(.5), pn = pan(p);
-    noiseSrc(i ? 6.1 : 8.3).connect(hp).connect(bp).connect(lp).connect(g).connect(fl).connect(pn);
-    if (parts.includes('l')) pn.connect(out);
-    return { g, fl, next: 0 };
   });
 
   /* --- passarinhos --- */
@@ -2293,15 +2285,7 @@ function buildAmbience(ac, out, parts = 'wlb') {
         w.gb.gain.setTargetAtTime(.025 * g * g, nextGust, tc);
         w.bp.frequency.setTargetAtTime(300 + 420 * g, nextGust, tc * 1.4);
       }
-      for (const l of leaves) l.g.gain.setTargetAtTime(.014 + .05 * gust * gust * R(.7, 1.2), nextGust, tc * .8);
       nextGust += R(1.2, 3.5);
-    }
-    for (const l of leaves) {                           // farfalhar: microvariações rápidas
-      if (l.next < ac.currentTime) l.next = ac.currentTime;
-      while (l.next < upTo) {
-        l.fl.gain.setTargetAtTime(Math.random() < .22 ? R(.8, 1.5) : R(.08, .4), l.next, R(.005, .018));
-        l.next += R(.02, .065);
-      }
     }
     while (nextBird < upTo && parts.includes('b')) {
       const b = bird(nextBird);
