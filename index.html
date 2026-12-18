@@ -2059,7 +2059,7 @@ async function adultBall() {
   adult.set({ body: 'sit', paw: 'down', eyes: 'front', swipe: 0 });
 }
 
-if (/[?&]teste\b/.test(location.search)) window.__st = () => ({ mode, bx: +ball.x.toFixed(1), by: +ball.y.toFixed(1), st: ball.state, sup: ball.support, kx: +kitten.x.toFixed(1), ky: +kitten.y.toFixed(1), kb: kitten.state.body, ax: +adult.x.toFixed(1), ab: adult.state.body, au: audioCtx && audioCtx.state, meows: meowCount, amb: amb.on, ambG: amb.master ? +amb.master.gain.value.toFixed(4) : null });
+if (/[?&]teste\b/.test(location.search)) window.__st = () => ({ mode, bx: +ball.x.toFixed(1), by: +ball.y.toFixed(1), st: ball.state, sup: ball.support, kx: +kitten.x.toFixed(1), ky: +kitten.y.toFixed(1), kb: kitten.state.body, ax: +adult.x.toFixed(1), ab: adult.state.body, au: audioCtx && audioCtx.state, meows: meowCount, amb: amb.on, ambG: amb.master ? +amb.master.gain.value.toFixed(4) : null, chunks: amb.chunks, live: !!amb.timer });
 
 BB = ballBounds();
 ball.y = BB.ground + BALL_R;
@@ -2185,7 +2185,7 @@ const AMB_VOL = 1.15;           // volume geral do ambiente
 const AMB_FADE_IN = 4;       // s
 const AMB_FADE_OUT = 4.5;    // s
 
-function buildAmbience(ac, out, parts = 'wb') {
+function buildAmbience(ac, out, parts = 'wb', init = {}) {
   const R = (a, b) => a + Math.random() * (b - a);
   const nodes = [];
   function noiseBuf(sec) {
@@ -2266,25 +2266,36 @@ function buildAmbience(ac, out, parts = 'wb') {
     const lp = filt('lowpass', 9500 - 5500 * dist, .5), pn = pan(side);
     lp.connect(pn).connect(out);
     const end = SONGS[kind](t, .11 * (1 - .6 * dist), lp);
-    if (!(window.OfflineAudioContext && ac instanceof OfflineAudioContext))
+    if (typeof ac.startRendering !== 'function')   // só no modo ao vivo
       setTimeout(() => { try { lp.disconnect(); pn.disconnect(); } catch (_) {} },
                  Math.max(0, (end - ac.currentTime) * 1000 + 1500));
     return { kind, side, end };
   }
 
   /* --- agenda (tudo com horário exato do relógio de áudio) --- */
-  let nextGust = ac.currentTime, nextBird = ac.currentTime + R(1.5, 4), gust = .5;
+  let nextGust = ac.currentTime, nextBird = ac.currentTime + (init.birdDelay ?? R(1.5, 4)), gust = init.gust ?? .5;
+  let firstGust = true;
+  let upToLast = 0;
   function schedule(upTo) {
+    upToLast = upTo;
     while (nextGust < upTo) {                           // rajadas: força muda devagar, sem padrão
-      gust = clamp(gust + R(-.35, .35), .3, 1);
+      if (!firstGust) gust = clamp(gust + R(-.35, .35), .3, 1);
       const tc = R(.8, 1.8);
       for (const w of wind) {
         const g = gust * R(.85, 1.15);
+        if (firstGust) {                                // já começa na força certa (sem "buraco" na emenda)
+          w.g.gain.setValueAtTime(.2 * g, nextGust);
+          w.lp.frequency.setValueAtTime(180 + 340 * g, nextGust);
+          w.gb.gain.setValueAtTime(.025 * g * g, nextGust);
+          w.bp.frequency.setValueAtTime(300 + 420 * g, nextGust);
+          continue;
+        }
         w.g.gain.setTargetAtTime(.2 * g, nextGust, tc);
         w.lp.frequency.setTargetAtTime(180 + 340 * g, nextGust, tc);
         w.gb.gain.setTargetAtTime(.025 * g * g, nextGust, tc);
         w.bp.frequency.setTargetAtTime(300 + 420 * g, nextGust, tc * 1.4);
       }
+      firstGust = false;
       nextGust += R(1.2, 3.5);
     }
     while (nextBird < upTo && parts.includes('b')) {
@@ -2295,25 +2306,90 @@ function buildAmbience(ac, out, parts = 'wb') {
   }
   return {
     schedule,
+    get gust() { return gust; },
+    get nextBirdIn() { return nextBird - upToLast; },
     stop(at) { for (const s of nodes) { try { s.stop(at); } catch (_) {} } },
   };
 }
 
-const amb = { on: false, master: null, ctl: null, timer: null };
-function startAmbience() {
-  if (amb.on || started || !audioCtx) return;
-  amb.on = true;
+/* Para o celular não "engasgar" (falhas que soam como batidas), o ambiente
+   é preparado em blocos de ~24 s, de antemão e em segundo plano, cada um com
+   vento e passarinhos novos. Os blocos se emendam com uma transição suave de
+   3 s (potência constante), então nunca há corte nem repetição. Tocar áudio
+   pronto é muito leve para o celular. Se o navegador não conseguir preparar
+   os blocos, cai no modo antigo (gerado ao vivo). */
+const AMB_CHUNK = 24, AMB_XF = 3;   // s
+const amb = { on: false, stopping: false, master: null, ctl: null, timer: null, srcs: new Set(), chunks: 0 };
+const OAC = window.OfflineAudioContext || window.webkitOfflineAudioContext;
+
+function renderAmbChunk(state) {
+  return new Promise((res, rej) => {
+    try {
+      const sr = 44100, oc = new OAC(2, Math.round(AMB_CHUNK * sr), sr);
+      const ctl = buildAmbience(oc, oc.destination, 'wb', state);
+      ctl.schedule(AMB_CHUNK);
+      let done = false;
+      const fin = buf => { if (done) return; done = true; res({ buf, gust: ctl.gust, birdDelay: ctl.nextBirdIn }); };
+      oc.oncomplete = e => fin(e.renderedBuffer);
+      const pr = oc.startRendering();
+      if (pr && pr.then) pr.then(fin, rej);
+    } catch (e) { rej(e); }
+  });
+}
+const xfCurve = (up) => {
+  const c = new Float32Array(64);
+  for (let i = 0; i < 64; i++) { const u = i / 63; c[i] = up ? Math.sin(u * Math.PI / 2) : Math.cos(u * Math.PI / 2); }
+  return c;
+};
+function playChunk(buf, T, fadeIn) {
+  const src = audioCtx.createBufferSource(), g = audioCtx.createGain();
+  src.buffer = buf;
+  if (fadeIn) { g.gain.setValueAtTime(0, T); g.gain.setValueCurveAtTime(xfCurve(true), T, AMB_XF); }
+  g.gain.setValueCurveAtTime(xfCurve(false), T + AMB_CHUNK - AMB_XF, AMB_XF - .01);
+  src.connect(g).connect(amb.master);
+  src.start(T); src.stop(T + AMB_CHUNK);
+  amb.srcs.add(src);
+  src.onended = () => { amb.srcs.delete(src); try { g.disconnect(); } catch (_) {} };
+  amb.chunks++;
+}
+async function ambChunkLoop() {
+  let state = { gust: .5 }, T = null;
+  while (amb.on && !amb.stopping) {
+    const c = await renderAmbChunk(state);
+    if (!amb.on || amb.stopping) return;
+    state = { gust: c.gust, birdDelay: Math.max(.3, c.birdDelay + AMB_XF) };   // passarinhos seguem o ritmo na emenda
+    const first = T === null;
+    if (first || T < audioCtx.currentTime + .05) T = audioCtx.currentTime + .05;
+    if (first) {
+      amb.master.gain.setValueAtTime(0, T);
+      amb.master.gain.linearRampToValueAtTime(AMB_VOL, T + AMB_FADE_IN);   // entra devagar
+    }
+    playChunk(c.buf, T, !first);
+    T += AMB_CHUNK - AMB_XF;
+    while (amb.on && !amb.stopping && T - audioCtx.currentTime > 10) await wait(500);   // prepara o próximo com folga
+  }
+}
+function startLiveAmbience() {   // plano B: gerado ao vivo
   const t = audioCtx.currentTime;
-  amb.master = audioCtx.createGain();
+  amb.master.gain.cancelScheduledValues(t);
   amb.master.gain.setValueAtTime(0, t);
-  amb.master.gain.linearRampToValueAtTime(AMB_VOL, t + AMB_FADE_IN);   // entra devagar
-  amb.master.connect(audioCtx.destination);
+  amb.master.gain.linearRampToValueAtTime(AMB_VOL, t + AMB_FADE_IN);
   amb.ctl = buildAmbience(audioCtx, amb.master);
   amb.ctl.schedule(audioCtx.currentTime + .8);
   amb.timer = setInterval(() => amb.ctl.schedule(audioCtx.currentTime + .8), 200);
 }
+function startAmbience() {
+  if (amb.on || started || !audioCtx) return;
+  amb.on = true;
+  amb.master = audioCtx.createGain();
+  amb.master.gain.value = 0;
+  amb.master.connect(audioCtx.destination);
+  if (OAC) ambChunkLoop().catch(e => { if (amb.on && !amb.stopping && !amb.chunks) startLiveAmbience(); });
+  else startLiveAmbience();
+}
 function stopAmbience() {
   if (!amb.on || !amb.master) return;
+  amb.stopping = true;
   const t = audioCtx.currentTime, g = amb.master.gain;
   const cur = g.value;
   g.cancelScheduledValues(t);
@@ -2322,7 +2398,8 @@ function stopAmbience() {
   g.linearRampToValueAtTime(0, t + AMB_FADE_OUT + .3);
   setTimeout(() => {
     clearInterval(amb.timer);
-    amb.ctl.stop(audioCtx.currentTime + .05);
+    if (amb.ctl) amb.ctl.stop(audioCtx.currentTime + .05);
+    for (const src of amb.srcs) { try { src.stop(audioCtx.currentTime + .05); } catch (_) {} }
   }, (AMB_FADE_OUT + .5) * 1000);
 }
 ['pointerup', 'click', 'keydown'].forEach(ev => document.addEventListener(ev, e => {
@@ -2331,6 +2408,16 @@ function stopAmbience() {
   startAmbience();
 }, { passive: true }));
 
+/* teste: grava o som que realmente sai da página (caminho ao vivo) */
+if (/[?&]teste\b/.test(location.search)) window.__recAmb = (sec) => new Promise(res => {
+  const sp = audioCtx.createScriptProcessor(4096, 2, 2), chunks = [];   // grava sem compressão
+  sp.onaudioprocess = e => { const L = e.inputBuffer.getChannelData(0), R2 = e.inputBuffer.getChannelData(1);
+    const o = new Int16Array(L.length * 2); for (let i = 0; i < L.length; i++) { o[2*i] = Math.max(-1, Math.min(1, L[i])) * 32767; o[2*i+1] = Math.max(-1, Math.min(1, R2[i])) * 32767; } chunks.push(o); };
+  amb.master.connect(sp); const z = audioCtx.createGain(); z.gain.value = 0; sp.connect(z).connect(audioCtx.destination);
+  setTimeout(() => { sp.disconnect(); let s = ''; for (const c of chunks) { const u = new Uint8Array(c.buffer);
+    for (let i = 0; i < u.length; i += 32768) s += String.fromCharCode.apply(null, u.subarray(i, i + 32768)); }
+    res({ b64: btoa(s), sr: audioCtx.sampleRate }); }, sec * 1000);
+});
 /* teste: gera N segundos do ambiente "offline" para conferir som e volume */
 if (/[?&]teste\b/.test(location.search)) window.__renderAmb = async (sec, parts) => {
   const oc = new OfflineAudioContext(2, Math.round(sec * 48000), 48000);
