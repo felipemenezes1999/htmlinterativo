@@ -383,19 +383,26 @@ const A = {
     .BBBBCC.
   `),
   pawUp: G(`
-    ...PPP
-    ..PPPP
-    ..SBBS
-    ..SBBS
-    .SBBS.
-    .SBBS.
-    .SBBS.
-    SBBS..
-    SBBS..
-    SBBS..
-    SBB...
-    SBB...
-  `),
+    .......PPP
+    ......PPPP
+    ......SBBS
+    ......SBBS
+    .....SBBS.
+    .....SBBS.
+    .....SBBS.
+    ....SBBS..
+    ....SBBS..
+    ....SBBS..
+    ...SBBS...
+    ...SBBS...
+    ...SBBS...
+    ..SBBBS...
+    ..BBBBS...
+    .BBBBBS...
+    BBBBBB....
+    BBBBB.....
+    BBBB......
+  `),   // pata levantada: sai do ombro e sobe ao lado do rosto
   pawSwat: G(`
     .BBBBPP
     SBBBBPP
@@ -618,18 +625,23 @@ const K = {
     ..WWWWWWW
   `),
   pawUp: G(`
-    ..wII
-    ..WWW
-    ..WWW
-    ..WWW
-    .WWW.
-    .WWW.
-    .WWW.
-    WWW..
-    WWW..
-    WW...
-    WW...
-  `),
+    .....wII
+    .....WWW
+    .....WWW
+    ....WWW.
+    ....WWW.
+    ....WWW.
+    ...WWW..
+    ...WWW..
+    ...WWW..
+    ..WWW...
+    ..WWW...
+    ..WWW...
+    .WWWW...
+    WWWWw...
+    WWWw....
+    WWw.....
+  `),   // patinha levantada: sai do ombro e sobe ao lado do rosto
   tailPuff: G(`
     .WW.
     WWW.
@@ -717,8 +729,8 @@ function drawAdult(ctx, s, st) {
   if (st.body === 'reach') { // em pé nas patas de trás, pata para cima
     drawGrid(ctx, s, A.bodySit, 11, 10, pal, { stripe: stripeBody });
     drawGrid(ctx, s, A.torsoUp, 21, 2, pal, { stripe: stripeBody });
+    drawGrid(ctx, s, A.pawUp, st.swipe ? 26 : 25, st.swipe ? -8 : -10, pal, { stripe: stripeBody });   // antes da cabeça: a junta fica atrás da bochecha
     head(17 + dx, -7 + dy);
-    drawGrid(ctx, s, A.pawUp, st.swipe ? 30 : 29, st.swipe ? -8 : -10, pal, { stripe: stripeBody });
     return;
   }
 
@@ -821,9 +833,9 @@ function drawKitten(ctx, s, st) {
     case 'reach':   // em pé nas patinhas de trás, patinha para cima
       d(K.tailSit, 1, 14);
       d(K.reachBody, 7, 3);
+      d(K.pawUp, st.swipe ? 14 : 13, st.swipe ? -5 : -7);   // antes da cabeça: a junta fica atrás da bochecha
       collar(7, 4);
       head(6, -5);
-      d(K.pawUp, st.swipe ? 17 : 16, st.swipe ? -5 : -7);
       break;
     case 'lie':     // deitadinha (aninhada)
       d(K.tailBack, 0, 17);
