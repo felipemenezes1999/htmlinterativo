@@ -2181,7 +2181,7 @@ document.addEventListener('pointermove', e => {
    Começa no primeiro toque na tela (o celular não deixa tocar som antes)
    e, ao apertar Iniciar, vai diminuindo até o silêncio.
    ===================================================================== */
-const AMB_VOL = 1.15;           // volume geral do ambiente
+const AMB_VOL = .5;          // volume geral do ambiente (baixo, de fundo)           // volume geral do ambiente
 const AMB_FADE_IN = 4;       // s
 const AMB_FADE_OUT = 4.5;    // s
 
@@ -2407,6 +2407,10 @@ function stopAmbience() {
   ensureAudio();
   startAmbience();
 }, { passive: true }));
+/* tenta tocar assim que a página abre. Onde o navegador permitir, já toca;
+   onde bloquear (celulares, em geral), o som fica pronto e entra no primeiro toque. */
+ensureAudio();
+startAmbience();
 
 /* teste: grava o som que realmente sai da página (caminho ao vivo) */
 if (/[?&]teste\b/.test(location.search)) window.__recAmb = (sec) => new Promise(res => {
