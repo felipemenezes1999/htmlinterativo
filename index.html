@@ -119,8 +119,8 @@
   @keyframes shake{0%,100%{transform:translate(0)}25%{transform:translate(-3px,1px)}50%{transform:translate(3px,-1px)}75%{transform:translate(-2px,0)}}
 
   /* ---------- CENA 1: COMO TUDO COMEÇOU ---------- */
-  #film{background:#000;transition:opacity 1s ease}
-  .fbox{position:relative;line-height:0}
+  #film{background:#000;transition:opacity 1s ease;padding:0}
+  .fbox{position:relative;line-height:0;overflow:hidden}
   #filmCv{display:block;image-rendering:pixelated;image-rendering:crisp-edges;background:#000}
   .ftitle{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
     font-size:23px;font-style:italic;font-weight:300;letter-spacing:.4px;line-height:1.3;color:var(--txt);
@@ -132,8 +132,10 @@
   .fbub::after{content:"";position:absolute;top:100%;left:50%;margin-left:-5px;border:5px solid transparent;border-top-color:#f2eee8}
   .fbub.show{opacity:1;transform:translate(-50%,-100%) scale(1)}
   .fbub.big{font-size:14px;padding:4px 11px 5px}
-  .fsub{min-height:3.1em;margin-top:18px;max-width:min(92vw,560px);text-align:center;
-    font-size:17px;line-height:1.45;opacity:0;transition:opacity .35s ease}
+  .fshade{position:absolute;left:0;right:0;bottom:0;height:26%;pointer-events:none;
+    background:linear-gradient(to bottom,rgba(0,0,0,0),rgba(0,0,0,.62) 55%,rgba(0,0,0,.78))}
+  .fsub{position:absolute;left:0;right:0;bottom:6%;margin:0 auto;padding:0 16px;max-width:560px;text-align:center;
+    font-size:17px;line-height:1.45;opacity:0;transition:opacity .35s ease;text-shadow:0 1px 3px #000,0 0 8px rgba(0,0,0,.7)}
   .fsub.show{opacity:.95}
   .fsub b{font-weight:600;margin-right:.2em}
   .fsub.gabi b{color:#f0a6c4}
@@ -173,8 +175,9 @@
     <canvas id="filmCv"></canvas>
     <div class="ftitle" id="ftitle">Como tudo começou...</div>
     <div class="fbub" id="fbub"></div>
+    <div class="fshade"></div>
+    <p class="fsub" id="fsub"></p>
   </div>
-  <p class="fsub" id="fsub"></p>
   <div class="fend" id="fend">
     <p>Continua...</p>
     <button id="again" type="button">↺ Ver de novo</button>
@@ -2474,7 +2477,7 @@ if (/[?&]teste\b/.test(location.search)) window.__renderAmb = async (sec, parts)
 
 /* =====================================================================
    13. CENA 1 — "COMO TUDO COMEÇOU"
-   Um curta em pixel art (144 x 128), com cortes e ângulos de câmera:
+   Um curta em pixel art na vertical (108 x 192, 9:16), com cortes e ângulos de câmera:
      A  frente da casa, de madrugada (plano geral)
      B  quarto visto de cima: a Gabriela acorda e chama o Filipe
      C  porta dos fundos se abre para o quintal
@@ -2490,7 +2493,7 @@ if (/[?&]teste\b/.test(location.search)) window.__renderAmb = async (sec, parts)
    tigrado) é montado de uma vez antes da cena e tocado junto com a imagem:
    o relógio da cena é o relógio do áudio, então tudo fica sincronizado.
    ===================================================================== */
-const FW = 144, FH = 128, FILM_LEN = 108;
+const FW = 108, FH = 192, FILM_LEN = 108;   // tela vertical (9:16), feita para o celular
 const FILM_VOL = .9;
 const filmEl = document.getElementById('film');
 const filmCv = document.getElementById('filmCv');
@@ -2583,9 +2586,12 @@ function lCone(x0, y0, x1, y1, x2, y2, a = .95, glowA = .08) {   // feixe da lan
 const lRect = (x, y, w, h, a = 1) => ({ mask: c => { c.fillStyle = `rgba(255,255,255,${a})`; c.fillRect(x, y, w, h); } });
 
 /* ---------- céu com estrelas e lua ---------- */
-function makeStars(seed, w, h, n) {
+function makeStars(seed, w, h, n, skip) {
   const r = rng(seed), s = [];
-  for (let i = 0; i < n; i++) s.push([Math.floor(r() * w), Math.floor(r() * h), r() * 6.28, .4 + r() * .6]);
+  for (let i = 0; i < n; i++) {
+    const st = [Math.floor(r() * w), Math.floor(r() * h), r() * 6.28, .4 + r() * .6];
+    if (!skip || !skip(st[0], st[1])) s.push(st);   // sem estrelas na frente de árvores e casas
+  }
   return s;
 }
 function drawStars(stars, t) {
@@ -2620,69 +2626,73 @@ function drawDigits(str, x, y, col) {
    Cores fáceis de trocar aqui embaixo.
    ===================================================================== */
 const PEOPLE = {
-  gabi: { name: 'Gabriela', hair: '#3a241b', hairHi: '#5e3d2c', skin: '#e3ad89', skinSh: '#c48a69',
-          shirt: '#b9a2da', shirtSh: '#9a83bd', shorts: '#6c5797', feet: '#f2dbe7', long: true },
-  fil:  { name: 'Filipe', hair: '#231a16', hairHi: '#3a2d26', skin: '#d6a07b', skinSh: '#b8825f',
-          shirt: '#7f8ea8', shirtSh: '#66748d', shorts: '#2f3b56', feet: '#5b5e68', long: false },
+  // Gabriela: cabelo liso comprido, raiz castanha e comprimento com luzes caramelo; camiseta preta de gatinho
+  gabi: { name: 'Gabriela', hair: '#3e2b20', hairHi: '#5a3f2e', hairL: '#a07c55', hairLHi: '#c8a272',
+          skin: '#e9b995', skinSh: '#cf9a78', shirt: '#3a3641', shirtSh: '#2b2831', shorts: '#c98aa5', feet: '#f2dbe7',
+          long: true, blush: true, tee: 'cat' },
+  // Filipe: cabelo castanho-escuro jogado de lado, barba curtinha, braços tatuados; camiseta preta
+  fil:  { name: 'Filipe', hair: '#2d2019', hairHi: '#4a3628', skin: '#e2ae8c', skinSh: '#c58f6e', beard: '#80604b',
+          shirt: '#35383f', shirtSh: '#272a31', shorts: '#24262e', feet: '#4b4e58', long: false, tattoo: '#6f6e75' },
 };
 const EYE = '#1d1412', BLUSH = '#ec8f93', MOUTH = '#8e4646';
 const HEAD_SIDE = {   // olhando para a direita (3/4)
   fil: [
-    '...HHHHHH...',
-    '.HHHhhHHHHH.',
-    'HHHHHHHHHHHH',
-    'HHHHHHHSSSSS',
+    '....HHHHH...',
+    '..HHHhhHHHH.',
+    '.HHHHHhhHHHH',
+    'HHHHHHHHHHSH',
     'HHHHSSSSSSSS',
     'HHHsSSSSSSSS',
     'HHHsSSSSSSSS',
-    '.HSSSSSSSSSS',
-    '..SSSSSSSSS.',
-    '...SSSSSSS..',
+    '.HHSSSSSDDSS',
+    '..DSSSSSSDS.',
+    '...DDDDDDD..',
     '.....ss.....',
   ],
   gabi: [
     '...HHHHHH...',
-    '.HHHhhhHHHH.',
+    '.HHHHhhHHHH.',
     'HHHHHHHHHHHH',
-    'HHHHHHHHHSSH',
-    'HHHHHSSSSSSS',
-    'HHHHsSSSSSSS',
-    'HHHHsSSSSSSS',
-    'HHHHSSSSSSSS',
-    'HHHHSSSSSSS.',
-    'HHHH.SSSSS..',
-    'HHHH..ss....',
+    'LHHHHHHHHSSH',
+    'LLLHHSSSSSSS',
+    'LLLLsSSSSSSS',
+    'LlLLsSSSSSSS',
+    'LLLLSSSSSSSS',
+    'LlLLSSSSSSS.',
+    'LLLL.SSSSS..',
+    'LLLL..ss....',
   ],
 };
-const HEAD_FRONT = {  // de frente (usado na cama, vista de cima)
+const HEAD_FRONT = {  // de frente (na cama, vista de cima)
   fil: [
-    '...HHHHHH...',
-    '.HHHhhHHHHH.',
-    'HHHHHHHHHHHH',
-    'HHHSSSSSSHHH',
-    'HSSSSSSSSSSH',
+    '...HHHHHHH..',
+    '.HHHHHHhhHH.',
+    'HHHhhHHHHHHH',
+    'HSSSSHHHHHHH',
+    'sSSSSSSSSHHs',
     'sSSSSSSSSSSs',
     'sSSSSSSSSSSs',
-    '.SSSSSSSSSS.',
-    '.SSSSSSSSSS.',
-    '..SSSSSSSS..',
-    '....ssss....',
+    '.SSSSDDSSSS.',
+    '.DSSSSSSSSD.',
+    '..DDSSSSDD..',
+    '....DDDD....',
   ],
   gabi: [
     '..HHHHHHHH..',
-    '.HHHhhhHHHH.',
-    'HHHHHHHHHHHH',
-    'HHHHHSSHHHHH',
-    'HHSSSSSSSSHH',
-    'HHSSSSSSSSHH',
-    'HHSSSSSSSSHH',
-    'HHSSSSSSSSHH',
-    'HHSSSSSSSSHH',
-    'HH.SSSSSS.HH',
-    'HH..ssss..HH',
+    '.HHHHHsHHHH.',
+    'HHHHHsSHHHHH',
+    'HHHHSSSSHHHH',
+    'LHSSSSSSSSHL',
+    'LHSSSSSSSSHL',
+    'LLSSSSSSSSLL',
+    'LLSSSSSSSSLL',
+    'LLSSSSSSSSLL',
+    'Ll.SSSSSS.lL',
+    'LL..ssss..LL',
   ],
 };
 function headGrid(key, view, o) {
+  const p = PEOPLE[key];
   const g = (view === 'front' ? HEAD_FRONT : HEAD_SIDE)[key].map(r => r.split(''));
   const ex = view === 'front' ? [4 + (o.look || 0), 7 + (o.look || 0)] : [6, 9];
   for (const x of ex) {
@@ -2691,15 +2701,16 @@ function headGrid(key, view, o) {
     else { g[5][x] = 'E'; g[6][x] = 'E'; }
   }
   if (view === 'front') {
-    g[7][3] = 'B'; g[7][8] = 'B';
+    if (p.blush) { g[7][3] = 'B'; g[7][8] = 'B'; }
     g[8][5] = 'M'; g[8][6] = 'M'; if (o.talk) { g[9][5] = 'M'; g[9][6] = 'M'; }
   } else {
-    g[7][5] = 'B'; g[7][10] = 'B';
+    if (p.blush) { g[7][5] = 'B'; g[7][10] = 'B'; }
     g[8][8] = 'M'; if (o.talk) g[9][8] = 'M';
   }
   return g.map(r => r.join(''));
 }
-const headPal = p => ({ H: p.hair, h: p.hairHi, S: p.skin, s: p.skinSh, E: EYE, B: BLUSH, M: MOUTH });
+const headPal = p => ({ H: p.hair, h: p.hairHi, L: p.hairL || p.hair, l: p.hairLHi || p.hairHi, D: p.beard || p.skinSh,
+                        S: p.skin, s: p.skinSh, E: EYE, B: BLUSH, M: MOUTH });
 
 /* filhote pequenininho (planos abertos), olhando para a direita */
 const TK_PAL = { B: '#857761', S: '#3b3229', Y: '#d8dd7a', N: '#da836b', P: '#bfb39c', O: '#0b0a09', I: '#c9a597' };
@@ -2737,12 +2748,13 @@ function tinyKitten(pose, x, y, flip = false) {   // x,y = canto inferior esquer
 }
 
 /* o filhote "grande" (closes): mesmo desenho da gatinha, com as cores do tigrado,
-   sem coleira e com a mancha de óleo na cabeça */
+   sem coleira e com a mancha de óleo na cabeça. Na escala s, sentado:
+   cabeça centrada em x + 17.5*s, topo das orelhas em y + 2*s, patas em y + 20*s */
 const PAL_FILHOTE = {
   W: '#857761', w: '#5f5444', F: '#6a5e4c', I: '#c9a597', N: '#da836b', P: '#a3967c',
   G: '#b5ba5e', K: '#15110d', S: '#3b3229', O: '#0b0a09', H: '#626a78', E: '#fbf7e8',
 };
-function bigKitten(x, y, s, st, flip = false) {   // x,y = canto superior esquerdo da tela do sprite (26 x 20)
+function bigKitten(x, y, s, st, flip = false) {   // x,y = canto superior esquerdo do sprite (26 x 20)
   const [sx, sy] = wf(x, y);
   fx.save();
   fx.translate(Math.round(sx), Math.round(sy));
@@ -2761,14 +2773,15 @@ function drawPerson(key, x, y, o = {}) {
   const R = (lx, ly, w, h, c) => fpx(X(lx, w), top + ly, w, h, c);
   const up = crouch ? 5 : 0;   // quanto o corpo desce ao agachar
   const U = (lx, ly, w, h, c) => R(lx, ly + up, w, h, c);
+  const tat = (lx, ly) => { if (p.tattoo) U(lx, ly, 1, 1, p.tattoo); };
 
   // cabelo comprido atrás das costas
-  if (p.long) U(0, 10, 4, 6, p.hair);
+  if (p.long) { U(0, 10, 4, 8, p.hairL); U(1, 11, 1, 6, p.hairLHi); }
   // braço de trás
   if (o.arms === 'hold' || o.arms === 'offer') {
     const ext = o.arms === 'offer' ? 4 : 0;
     U(9, 14 - (ext ? 1 : 0), 3 + ext, 2, p.shirtSh); U(12 + ext, 14 - (ext ? 1 : 0), 2, 2, p.skinSh);
-  } else U(1, 12, 2, 2, p.shirtSh), U(1, 14, 2, 3, p.skinSh);
+  } else { U(1, 12, 2, 2, p.shirtSh); U(1, 14, 2, 3, p.skinSh); tat(1, 15); }
   // pernas
   if (crouch) {
     R(2, 21, 9, 2, p.shorts); R(8, 21, 2, 2, p.skin); R(3, 23, 3, 1, p.feet); R(8, 23, 3, 1, p.feet);
@@ -2782,10 +2795,11 @@ function drawPerson(key, x, y, o = {}) {
   // corpo
   U(2, 17, 8, 2, p.shorts);
   U(2, 11, 8, 6, p.shirt); U(2, 11, 1, 6, p.shirtSh); U(3, 16, 7, 1, p.shirtSh);
+  if (p.tee === 'cat') { U(4, 13, 1, 1, '#ece8f2'); U(7, 13, 1, 1, '#ece8f2'); U(5, 14, 2, 1, '#f29ab8'); }   // carinha de gato na camiseta
   // braço da frente
   const arms = o.arms || 'down';
   if (arms === 'flash') {
-    U(8, 12, 3, 2, p.shirt); U(8, 14, 1, 1, p.shirtSh); U(11, 13, 2, 2, p.skin);
+    U(8, 12, 3, 2, p.shirt); U(8, 14, 1, 1, p.shirtSh); U(11, 13, 2, 2, p.skin); tat(11, 14);
     U(13, 13, 3, 2, '#b9bdc7'); U(15, 13, 1, 2, '#fff2b8');
   } else if (arms === 'hold' || arms === 'offer') {
     const ext = arms === 'offer' ? 4 : 0;
@@ -2793,9 +2807,9 @@ function drawPerson(key, x, y, o = {}) {
   } else if (arms === 'rub') {
     U(8, 12, 2, 2, p.shirt); U(9, 10, 2, 2, p.skin); U(8, 8, 2, 2, p.skin);
   } else if (arms === 'reach') {
-    U(8, 12, 2, 2, p.shirt); U(9, 14, 2, 2, p.skin); U(10, 16, 2, 2, p.skin);
+    U(8, 12, 2, 2, p.shirt); U(9, 14, 2, 2, p.skin); U(10, 16, 2, 2, p.skin); tat(9, 15);
   } else {
-    U(8, 12, 2, 2, p.shirt); U(8, 14, 2, 2, p.skin); U(8, 16, 2, 1, p.skinSh);
+    U(8, 12, 2, 2, p.shirt); U(8, 14, 2, 2, p.skin); U(8, 16, 2, 1, p.skinSh); tat(9, 15);
   }
   // cabeça
   const hg = headGrid(key, 'side', { eyes: o.eyes, talk: o.talk });
@@ -2811,18 +2825,30 @@ function drawPerson(key, x, y, o = {}) {
 }
 
 /* =====================================================================
-   CENÁRIOS
+   CENÁRIOS (formato vertical: a tela da cena tem 108 x 192)
    ===================================================================== */
-const GROUND_F = 108;   // chão da frente da casa
-const GROUND_Y = 106;   // chão do quintal
-const SET_FRONT = makeSet(260, 128, (r, x) => {
-  const sky = ['#0a0f22', '#0d1430', '#111a3a', '#152045'];
-  sky.forEach((c, i) => r(0, i * 18, 260, 18, c));
-  r(0, 72, 260, 40, '#152045');
+const blob = (r, cx, cy, rad, c, j = 0) => { for (let y = -rad; y <= rad; y++) { const w = Math.round(Math.sqrt(rad * rad - y * y)); r(cx - w + (y < 0 ? j : 0), cy + y, w * 2, 1, c); } };
+
+/* frente da casa: céu alto (lua e estrelas), fios do poste, casa, calçada e rua */
+const GROUND_F = 262;
+const SET_FRONT = makeSet(260, 300, (r0) => {
+  const DY = 154, r = (x, y, w, h, c) => r0(x, y + DY, w, h, c);
+  ['#05081a', '#070b1f', '#090e25', '#0b112b', '#0d1431', '#101837', '#121b3d', '#152045'].forEach((c, i) => r0(0, i * 30, 260, 30, c));
+  r0(0, 240, 260, 60, '#152045');
   const rr = rng(7);
   for (let i = 0; i < 260; i += 6 + Math.floor(rr() * 10)) {   // telhados dos vizinhos ao longe
     const h = 8 + Math.floor(rr() * 14), w = 10 + Math.floor(rr() * 18);
     r(i, 80 - h, w, h + 30, '#0f1529');
+  }
+  // árvore no jardim da frente
+  r0(103, 196, 4, 66, '#1f1a15'); r0(101, 258, 8, 4, '#1f1a15');
+  blob(r0, 105, 186, 15, '#132219'); blob(r0, 94, 194, 9, '#132219'); blob(r0, 117, 192, 10, '#132219');
+  blob(r0, 102, 181, 8, '#1a2e22'); blob(r0, 114, 188, 5, '#1a2e22');
+  // fios do poste até a casa
+  for (let x = 16; x < 150; x++) {
+    const u = (x - 16) / 134;
+    r0(x, Math.round(152 + u * 44 + Math.sin(u * Math.PI) * 10), 1, 1, '#232a40');
+    r0(x, Math.round(157 + u * 42 + Math.sin(u * Math.PI) * 8), 1, 1, '#1f2539');
   }
   // casa
   r(150, 50, 110, 58, '#56607c'); r(150, 50, 2, 58, '#48506a'); r(150, 104, 110, 4, '#474f66');
@@ -2842,30 +2868,36 @@ const SET_FRONT = makeSet(260, 128, (r, x) => {
   // pilares do portão
   r(40, 70, 6, 38, '#6a7088'); r(74, 70, 6, 38, '#6a7088'); r(39, 68, 8, 2, '#7a8098'); r(73, 68, 8, 2, '#7a8098');
   r(45, 70, 1, 38, '#585e74'); r(79, 70, 1, 38, '#585e74');
-  // chão
+  // calçada
   r(0, 108, 260, 20, '#44464f');
   for (let i = 0; i < 260; i += 8) r(i, 108, 1, 20, '#3a3c44');
   r(0, 113, 260, 1, '#3a3c44'); r(0, 120, 260, 1, '#3a3c44');
   r(0, 108, 46, 20, '#3d414d'); for (let i = 0; i < 46; i += 11) r(i, 108, 1, 20, '#34373f');
-  // poste
-  r(14, 28, 2, 80, '#2a2e3a'); r(14, 28, 9, 2, '#2a2e3a'); r(20, 30, 6, 3, '#2a2e3a'); r(21, 33, 4, 1, '#f6d98a');
+  // guia e rua
+  r0(0, 282, 260, 2, '#5a5d68'); r0(0, 284, 260, 16, '#23252c');
+  for (let i = 4; i < 260; i += 18) r0(i, 293, 8, 1, '#4a4c54');
+  // poste (alto)
+  r0(14, 150, 2, 112, '#2a2e3a'); r0(14, 150, 9, 2, '#2a2e3a'); r0(20, 152, 6, 3, '#2a2e3a'); r0(21, 155, 4, 1, '#f6d98a');
 });
-const STARS_FRONT = makeStars(11, 260, 70, 46);
+const STARS_FRONT = makeStars(11, 260, 178, 110, (x, y) => (x > 140 && y > 176) || (x > 88 && x < 124 && y > 168));
+const LAMP_F = [23, 156];   // lâmpada do poste
 
-const SET_YARD = makeSet(240, 128, (r) => {
-  ['#090d1d', '#0c1228', '#101734'].forEach((c, i) => r(0, i * 14, 240, 14, c));
-  r(0, 42, 240, 86, '#101734');
+/* quintal: céu com lua, árvore alta, muro, varal, fundos da casa */
+const GROUND_Y = 150;
+const SET_YARD = makeSet(240, 192, (r0) => {
+  const DY = 44, r = (x, y, w, h, c) => r0(x, y + DY, w, h, c);
+  ['#06091a', '#080c20', '#0a0f27', '#0c122d', '#0e1532', '#101734'].forEach((c, i) => r0(0, i * 14, 240, 14, c));
+  r0(0, 84, 240, 108, '#101734');
   // muro de blocos
   r(0, 40, 240, 66, '#4b5163'); r(0, 38, 240, 3, '#5c6276');
   for (let y = 44; y < 106; y += 5) {
     r(0, y, 240, 1, '#3c4152');
     for (let x = (y / 5) % 2 ? 0 : 5; x < 240; x += 10) r(x, y - 4, 1, 4, '#3c4152');
   }
-  // árvore
-  r(19, 46, 6, 60, '#3a2c22'); r(17, 100, 10, 6, '#3a2c22');
-  const leaves = (cx, cy, rad, c) => { for (let y = -rad; y <= rad; y++) { const w = Math.round(Math.sqrt(rad * rad - y * y)); r(cx - w, cy + y, w * 2, 1, c); } };
-  leaves(22, 30, 16, '#1d3528'); leaves(10, 40, 10, '#1d3528'); leaves(36, 38, 11, '#1d3528');
-  leaves(20, 26, 10, '#264534'); leaves(33, 34, 6, '#264534'); leaves(9, 37, 6, '#264534');
+  // árvore alta
+  r0(19, 52, 6, 98, '#3a2c22'); r0(17, 144, 10, 6, '#3a2c22'); r0(24, 70, 8, 3, '#3a2c22'); r0(12, 78, 8, 3, '#3a2c22');
+  blob(r0, 22, 40, 20, '#1d3528'); blob(r0, 6, 56, 12, '#1d3528'); blob(r0, 40, 56, 13, '#1d3528'); blob(r0, 22, 64, 9, '#1d3528');
+  blob(r0, 20, 34, 12, '#264534'); blob(r0, 36, 50, 7, '#264534'); blob(r0, 6, 52, 7, '#264534');
   // varal
   r(92, 52, 2, 54, '#6b6f7a'); r(168, 52, 2, 54, '#6b6f7a');
   for (let x = 94; x < 168; x++) r(x, 54 + Math.round(Math.sin((x - 94) / 74 * Math.PI) * 3), 1, 1, '#8a8e99');
@@ -2874,66 +2906,74 @@ const SET_YARD = makeSet(240, 128, (r) => {
   // vasos e balde
   r(158, 98, 9, 8, '#9a5a3e'); r(157, 97, 11, 2, '#a8684a'); r(159, 90, 2, 7, '#2f5a3d'); r(162, 88, 2, 9, '#2f5a3d'); r(165, 91, 2, 6, '#2f5a3d');
   r(176, 99, 8, 7, '#5f6f8a'); r(175, 98, 10, 1, '#7a8aa6');
-  // fundos da casa com a porta da cozinha
-  r(196, 30, 44, 76, '#5a6178'); r(196, 30, 2, 76, '#4a5068'); r(192, 26, 48, 5, '#3b2a35');
+  // fundos da casa (sobrado) com a porta da cozinha
+  r0(196, 40, 44, 110, '#5a6178'); r0(196, 40, 2, 110, '#4a5068'); r0(192, 34, 48, 6, '#3b2a35');
+  r0(214, 52, 14, 14, '#7a8198'); r0(215, 53, 12, 12, '#1a2236'); r0(221, 53, 1, 12, '#7a8198');
   r(205, 75, 17, 31, '#2a1e17');
   r(226, 56, 11, 12, '#7a8198'); r(227, 57, 9, 10, '#1a2236');
   r(202, 106, 24, 3, '#6d7080');
   // chão (grama)
-  r(0, 106, 240, 22, '#253f2d');
+  r0(0, 150, 240, 42, '#253f2d');
   const rr = rng(3);
-  for (let i = 0; i < 160; i++) r(Math.floor(rr() * 240), 106 + Math.floor(rr() * 22), 1, 1 + Math.floor(rr() * 2), '#30543b');
-  r(196, 106, 36, 22, '#4a4238');
+  for (let i = 0; i < 300; i++) r0(Math.floor(rr() * 240), 150 + Math.floor(rr() * 42), 1, 1 + Math.floor(rr() * 2), '#30543b');
+  r0(196, 150, 36, 42, '#4a4238');
 });
-const STARS_YARD = makeStars(5, 240, 36, 26);
+const STARS_YARD = makeStars(5, 240, 82, 44, (x, y) => (x < 56 && y > 16) || (x > 190 && y > 30));
 /* moita onde o filhote estava escondido (dinâmica: ela mexe) */
 function drawBush(t, shake = 0) {
   const j = shake ? Math.round(Math.sin(t * 40) * shake) : 0;
-  const blob = (cx, cy, rad, c) => { for (let y = -rad; y <= rad; y++) { const w = Math.round(Math.sqrt(rad * rad - y * y)); fpx(cx - w + (y < 0 ? j : 0), cy + y, w * 2, 1, c); } };
-  blob(50, 100, 9, '#1b3324'); blob(40, 102, 6, '#1b3324'); blob(61, 102, 6, '#1b3324');
-  blob(49, 98, 6, '#24432f'); blob(41, 101, 4, '#24432f'); blob(59, 100, 4, '#2f5a3d'); blob(52, 95, 3, '#2f5a3d');
-  fpx(30, 105, 40, 1, '#1b3324');
+  const b = (cx, cy, rad, c) => blob(fpx, cx, cy, rad, c, j);
+  b(50, 144, 9, '#1b3324'); b(40, 146, 6, '#1b3324'); b(61, 146, 6, '#1b3324');
+  b(49, 142, 6, '#24432f'); b(41, 145, 4, '#24432f'); b(59, 144, 4, '#2f5a3d'); b(52, 139, 3, '#2f5a3d');
+  fpx(30, 149, 40, 1, '#1b3324');
 }
 
+/* quarto visto de cima: a cama em pé na tela */
 const SET_ROOM = makeSet(FW, FH, (r) => {
   r(0, 0, FW, FH, '#6e4c35');
-  for (let y = 0; y < FH; y += 7) r(0, y, FW, 1, '#5c3f2c');
-  const rr = rng(9); for (let y = 0; y < FH; y += 7) r(Math.floor(rr() * FW), y, 1, 7, '#5c3f2c');
-  r(26, 92, 92, 36, '#7c5a8a'); r(28, 94, 88, 32, '#8a6898');   // tapete
+  for (let x = 0; x < FW; x += 7) r(x, 0, 1, FH, '#5c3f2c');
+  const rr = rng(9); for (let x = 0; x < FW; x += 7) r(x, Math.floor(rr() * FH), 7, 1, '#5c3f2c');
+  r(14, 156, 80, 30, '#7c5a8a'); r(16, 158, 76, 26, '#8a6898');   // tapete
+  r(30, 162, 5, 9, '#c98aa5'); r(37, 163, 5, 9, '#c98aa5'); r(66, 162, 5, 9, '#3a3d47'); r(73, 163, 5, 9, '#3a3d47');   // chinelos
   // cama
-  r(28, 8, 88, 114, '#3f2a1e'); r(28, 8, 88, 8, '#33221a'); r(30, 16, 84, 104, '#e8e4ee');
-  r(36, 20, 32, 16, '#f6f4fa'); r(76, 20, 32, 16, '#f6f4fa'); r(36, 34, 32, 2, '#d9d4e4'); r(76, 34, 32, 2, '#d9d4e4');
-  // criados-mudos
-  r(4, 14, 20, 20, '#5b3f2c'); r(5, 15, 18, 18, '#6a4a34'); r(9, 19, 9, 9, '#cfc3a5'); r(11, 21, 5, 5, '#e8dfc4');
-  r(120, 14, 20, 20, '#5b3f2c'); r(121, 15, 18, 18, '#6a4a34'); r(121, 21, 18, 9, '#1b1b1f');
+  r(20, 24, 68, 128, '#3f2a1e'); r(20, 24, 68, 8, '#33221a'); r(22, 32, 64, 118, '#e8e4ee');
+  r(25, 35, 24, 15, '#f6f4fa'); r(59, 35, 24, 15, '#f6f4fa'); r(25, 48, 24, 2, '#d9d4e4'); r(59, 48, 24, 2, '#d9d4e4');
+  // criados-mudos (abajur e relógio)
+  r(1, 26, 17, 20, '#5b3f2c'); r(2, 27, 15, 18, '#6a4a34'); r(5, 31, 9, 9, '#cfc3a5'); r(7, 33, 5, 5, '#e8dfc4');
+  r(89, 26, 19, 20, '#5b3f2c'); r(90, 27, 17, 18, '#6a4a34'); r(89, 33, 19, 8, '#1b1b1f');
 });
 
-/* ---------- composições dos closes (fundos) ---------- */
+/* ---------- composições dos closes (fundos, 108 x 192) ---------- */
 const SET_CLOSE_YARD = makeSet(FW, FH, (r) => {
   r(0, 0, FW, FH, '#14251b');
-  for (let y = 0; y < 90; y += 6) r(0, y, FW, 3, '#16291e');
+  for (let y = 0; y < 130; y += 6) r(0, y, FW, 3, '#16291e');
   const rr = rng(21);
-  for (let i = 0; i < 46; i++) { const x = Math.floor(rr() * FW), h = 6 + Math.floor(rr() * 14); r(x, 112 - h, 2, h + 16, i % 2 ? '#1f3a29' : '#284a35'); }
-  r(0, 110, FW, 18, '#1a2f22');
-  for (let i = 0; i < 30; i++) { const x = Math.floor(rr() * FW); r(x, 104 + Math.floor(rr() * 8), 3, 24, '#0f1d14'); }
-  const leaf = (x, y, w, h, c) => r(x, y, w, h, c);
-  leaf(0, 0, 30, 18, '#1d3a28'); leaf(0, 18, 18, 14, '#1d3a28'); leaf(118, 0, 26, 22, '#1d3a28'); leaf(128, 22, 16, 12, '#1d3a28');
-  leaf(6, 4, 14, 8, '#285039'); leaf(124, 6, 14, 8, '#285039');
+  for (let i = 0; i < 60; i++) { const x = Math.floor(rr() * FW), h = 8 + Math.floor(rr() * 18); r(x, 166 - h, 2, h + 26, i % 2 ? '#1f3a29' : '#284a35'); }
+  r(0, 164, FW, 28, '#1a2f22');
+  for (let i = 0; i < 30; i++) { const x = Math.floor(rr() * FW); r(x, 160 + Math.floor(rr() * 10), 3, 34, '#0f1d14'); }
+  r(0, 0, 36, 26, '#1d3a28'); r(0, 26, 20, 18, '#1d3a28'); r(78, 0, 30, 30, '#1d3a28'); r(90, 30, 18, 16, '#1d3a28');
+  r(6, 6, 16, 9, '#285039'); r(84, 8, 16, 9, '#285039'); r(0, 30, 10, 8, '#285039');
 });
 const SET_CLOSE_GATE = makeSet(FW, FH, (r) => {
   r(0, 0, FW, FH, '#121a33');
-  for (let i = 0; i < FW; i += 9 + (i % 7)) r(i, 40 - (i % 13), 9, 60, '#0f1529');
-  r(0, 96, FW, 32, '#3d414d'); for (let i = 0; i < FW; i += 22) r(i, 96, 1, 32, '#34373f'); r(0, 110, FW, 1, '#34373f');
-  r(0, 94, FW, 2, '#4a4e5c');
+  for (let y = 0; y < 60; y += 12) r(0, y, FW, 12, y < 24 ? '#0d1329' : '#101730');
+  const rr = rng(4);
+  for (let i = 0; i < FW; i += 12 + Math.floor(rr() * 10)) {   // casas do outro lado da rua
+    const h = 30 + Math.floor(rr() * 30); r(i, 118 - h, 14, h, '#0e1428');
+    if (rr() < .5) r(i + 4, 118 - h + 8, 3, 3, '#2d2a24');
+  }
+  r(0, 118, FW, 12, '#1e2027'); r(0, 130, FW, 2, '#4a4e5c');
+  r(0, 132, FW, 60, '#3d414d'); for (let i = 0; i < FW; i += 22) r(i, 132, 1, 60, '#34373f'); r(0, 150, FW, 1, '#34373f'); r(0, 172, FW, 1, '#34373f');
 });
 const SET_CLOSE_DOOR = makeSet(FW, FH, (r) => {
-  r(0, 0, FW, FH, '#56607c'); r(0, 96, FW, 4, '#474f66');
-  r(44, 0, 56, 98, '#2d2119'); r(47, 0, 50, 98, '#4a3324');
-  r(51, 0, 18, 40, '#3e2b1e'); r(75, 0, 18, 40, '#3e2b1e'); r(51, 48, 18, 44, '#3e2b1e'); r(75, 48, 18, 44, '#3e2b1e');
-  r(88, 40, 4, 4, '#d8b45a');
-  r(40, 98, 64, 4, '#6d7080');
-  r(0, 102, FW, 26, '#4a4a52'); for (let i = 0; i < FW; i += 16) r(i, 102, 1, 26, '#3f3f47'); r(0, 114, FW, 1, '#3f3f47');
-  r(34, 102, 76, 7, '#7a5a3e'); r(34, 108, 76, 1, '#5e4530'); for (let i = 35; i < 110; i += 3) r(i, 109, 1, 1, '#6a4e36');
+  r(0, 0, FW, FH, '#56607c');
+  r(20, 6, 68, 150, '#2d2119'); r(23, 8, 62, 148, '#4a3324');
+  r(27, 14, 24, 58, '#3e2b1e'); r(57, 14, 24, 58, '#3e2b1e'); r(27, 82, 24, 66, '#3e2b1e'); r(57, 82, 24, 66, '#3e2b1e');
+  r(76, 84, 4, 4, '#d8b45a');
+  r(94, 62, 8, 10, '#3b3f4c'); r(95, 72, 6, 2, '#2f3340');   // arandela apagada
+  r(14, 156, 80, 5, '#6d7080');
+  r(0, 161, FW, 31, '#4a4a52'); for (let i = 0; i < FW; i += 16) r(i, 161, 1, 31, '#3f3f47'); r(0, 176, FW, 1, '#3f3f47');
+  r(16, 160, 76, 9, '#7a5a3e'); r(16, 168, 76, 1, '#5e4530'); for (let i = 17; i < 92; i += 3) r(i, 169, 1, 1, '#6a4e36');
 });
 
 /* =====================================================================
@@ -2955,12 +2995,12 @@ const SUBS = [
   [63.0, 67.2, 'fil', 'Tá bom... vamos deixar ele lá fora, depois do portão.'],
   [76.0, 79.8, null, 'E assim, fechamos a porta para voltar a dormir...'],
 ];
-const BUBBLES = [   // falas dentro da imagem: [início, fim, texto, x, y]  (coordenadas da tela 144x128)
-  [8.6, 10.4, 'mii...', null, null],
-  [34.0, 35.6, 'mi...', null, null],
-  [45.2, 47.0, 'miau...', 75, 68],
-  [81.5, 83.4, 'miau...', 79, 60],
-  [101.5, 106.5, 'tô com frio...', 79, 64],
+const BUBBLES = [   // falas dentro da imagem: [início, fim, texto] — a posição vem do plano (bubbleNow)
+  [8.6, 10.4, 'mii...'],
+  [34.0, 35.6, 'mi...'],
+  [45.2, 47.0, 'miau...'],
+  [81.5, 83.4, 'miau...'],
+  [101.5, 106.5, 'tô com frio...'],
 ];
 const talking = (key, t) => SUBS.some(s => s[2] === key && t >= s[0] && t < s[1] - .2) && Math.floor(t * 7) % 2 === 0;
 
@@ -2980,74 +3020,80 @@ const SHOTS = [
 ];
 
 let bubbleNow = null;   // posição da fala na imagem, calculada pelo plano
-/* A — frente da casa, plano geral */
+const at = (x, y) => { const [sx, sy] = wf(x, y); return { x: sx, y: sy }; };
+const kitHead = (x, y, s) => ({ x: x + 17.5 * s, y: y + 1 * s });   // topo da cabeça do filhote grande (sentado)
+
+/* A — frente da casa: começa na lua e desce até a casa */
 function shotA(lt, t) {
-  cam = { x: lerp(116, 30, ease(seg(lt, .3, 6.8))), y: 0, z: 1 };
+  const u = ease(seg(lt, .4, 6.4));
+  cam = { x: lerp(150, 98, u), y: lerp(0, 108, u), z: 1 };
   blitSet(SET_FRONT);
-  drawStars(STARS_FRONT, t); drawMoon(112, 18);
+  drawStars(STARS_FRONT, t); drawMoon(196, 46);
   drawGate(0);
-  bubbleNow = { x: wf(156, 58)[0], y: wf(156, 58)[1] };
-  const [lx, ly] = wf(23, 34), [mx, my] = wf(112, 18);
+  bubbleNow = at(196, 202);
+  const [lx, ly] = wf(LAMP_F[0], LAMP_F[1]), [mx, my] = wf(196, 46);
   lightPass('#55638f', [
-    lRadial(lx, ly + 34, 40, .9, '#ffe3b0', .1),
-    { mask: c => radialFill(c, mx, my, 8, '255,255,255', 1), glow: c => radialFill(c, mx, my, 26, '200,210,255', .12, .2) },
+    lRadial(lx, ly + 34, 50, .9, '#ffe3b0', .1),
+    { mask: c => radialFill(c, mx, my, 8, '255,255,255', 1), glow: c => radialFill(c, mx, my, 30, '200,210,255', .12, .2) },
   ]);
 }
 /* portão (aberto 0..1) */
 function drawGate(open) {
   const w = Math.round(28 * (1 - open * .82));
-  fpx(46, 76, w, 2, '#1c1f2a'); fpx(46, 104, w, 2, '#1c1f2a');
+  fpx(46, 230, w, 2, '#1c1f2a'); fpx(46, 258, w, 2, '#1c1f2a');
   const n = Math.max(2, Math.round(w / 3));
-  for (let i = 0; i <= n; i++) { const x = 46 + Math.round(i * (w - 1) / n); fpx(x, 76, 1, 32, '#1c1f2a'); fpx(x, 76, 1, 1, '#3b4157'); }
+  for (let i = 0; i <= n; i++) { const x = 46 + Math.round(i * (w - 1) / n); fpx(x, 230, 1, 32, '#1c1f2a'); fpx(x, 230, 1, 1, '#3b4157'); }
 }
-/* B — quarto, visto de cima */
+/* B — quarto, visto de cima: plano aberto (relógio) e close nos travesseiros */
 function shotB(lt, t) {
-  // plano aberto (relógio) e depois close nos travesseiros, aproximando devagar
-  cam = lt < 1.6 ? { x: 0, y: 0, z: 1 } : { x: lerp(36, 40, seg(lt, 1.6, 14.5)), y: lerp(13, 15, seg(lt, 1.6, 14.5)), z: 2 };
+  // plano aberto -> os dois -> close nele -> close nela -> os dois (campo e contracampo na cama)
+  const drift = seg(lt, 0, 14.5) * 3;
+  cam = lt < 1.6 ? { x: 0, y: 0, z: 1 }
+      : lt < 5.4 ? { x: 27, y: 2 + drift, z: 2 }
+      : lt < 7.6 ? { x: 53, y: 12, z: 3 }
+      : lt < 12.3 ? { x: 19, y: 12, z: 3 }
+      : { x: 27, y: 2 + drift, z: 2 };
   blitSet(SET_ROOM);
   const breathe = Math.sin(t * 1.6) > 0 ? 1 : 0;
-  // cabeças nos travesseiros
   const gEyes = lt < 2 ? 'closed' : (lt < 2.15 ? 'half' : 'open');
   const gLook = lt < 2.8 ? 0 : lt < 3.4 ? -1 : lt < 7.6 ? 1 : lt < 9 ? -1 : 1;
   const fEyes = lt < 5.6 ? 'closed' : lt < 12.5 ? 'half' : 'open';
   const shake = lt > 3.6 && lt < 4.6 ? Math.round(Math.sin(lt * 30)) : 0;
-  drawSpreadHair(52, 18);
-  fgrid(headGrid('gabi', 'front', { eyes: gEyes, look: gLook, talk: talking('gabi', t) }), 46, 24, headPal(PEOPLE.gabi));
-  fgrid(headGrid('fil', 'front', { eyes: fEyes, look: 0, talk: talking('fil', t) }), 86 + shake, 24, headPal(PEOPLE.fil));
+  drawSpreadHair(37, 33);
+  fgrid(headGrid('gabi', 'front', { eyes: gEyes, look: gLook, talk: talking('gabi', t) }), 31, 37, headPal(PEOPLE.gabi));
+  fgrid(headGrid('fil', 'front', { eyes: fEyes, look: 0, talk: talking('fil', t) }), 65 + shake, 37, headPal(PEOPLE.fil));
   // cobertor
-  fpx(30, 38, 84, 80, '#7f97c4'); fpx(30, 38, 84, 4, '#a9bde0');
-  for (let y = 46; y < 118; y += 10) fpx(30, y, 84, 1, '#6f86b2');
-  for (let x = 40; x < 114; x += 12) fpx(x, 42, 1, 76, '#6f86b2');
-  fpx(38, 50 - breathe, 28, 1, '#93a9d3'); fpx(78, 50 + breathe - 1, 28, 1, '#93a9d3');
+  fpx(22, 51, 64, 99, '#7f97c4'); fpx(22, 51, 64, 4, '#a9bde0');
+  for (let y = 59; y < 150; y += 10) fpx(22, y, 64, 1, '#6f86b2');
+  for (let x = 32; x < 86; x += 12) fpx(x, 55, 1, 95, '#6f86b2');
+  fpx(26, 63 - breathe, 22, 1, '#93a9d3'); fpx(60, 63 + breathe - 1, 22, 1, '#93a9d3');
   // mão dela no ombro dele
-  if (lt > 3.6 && lt < 4.8) { fpx(64, 40, 18, 2, PEOPLE.gabi.skin); fpx(80 + shake, 39, 3, 3, PEOPLE.gabi.skin); }
-  // relógio digital
-  drawDigits('03:47', 122, 23, '#ff5a4f');
+  if (lt > 3.6 && lt < 4.8) { fpx(44, 52, 18, 2, PEOPLE.gabi.skin); fpx(60 + shake, 51, 3, 3, PEOPLE.gabi.skin); }
+  drawDigits('03:47', 90, 35, '#ff5a4f');
   const z = cam.z, P = (x, y) => wf(x, y);
-  const [cx, cy] = P(130, 25), [ax, ay] = P(13, 23);
+  const [cx, cy] = P(98, 37), [ax, ay] = P(9, 35);
   lightPass('#3b4776', [
-    { mask: c => { const a = P(0, 40), b = P(30, 40), d = P(92, 128), e = P(40, 128); c.fillStyle = 'rgba(255,255,255,.55)'; c.beginPath(); c.moveTo(a[0], a[1]); c.lineTo(b[0], b[1]); c.lineTo(d[0], d[1]); c.lineTo(e[0], e[1]); c.closePath(); c.fill(); } },
+    { mask: c => { const a = P(0, 56), b = P(22, 48), d = P(84, 192), e = P(34, 192); c.fillStyle = 'rgba(255,255,255,.55)'; c.beginPath(); c.moveTo(a[0], a[1]); c.lineTo(b[0], b[1]); c.lineTo(d[0], d[1]); c.lineTo(e[0], e[1]); c.closePath(); c.fill(); } },
     { mask: c => radialFill(c, cx, cy, 14 * z, '255,255,255', .9), glow: c => radialFill(c, cx, cy, 12 * z, '255,70,60', .25, .2) },
     lRadial(ax, ay, 9 * z, .5),
-    lRadial(...P(70, 30), 40, .25),
+    lRadial(...P(54, 44), 40 * z, .5),
   ]);
 }
 /* cabelo comprido espalhado no travesseiro (vista de cima), centrado em cx */
-const SPREAD_W = [3, 6, 8, 9, 9, 8, 8, 8, 8, 8, 7, 7, 7, 7, 7, 7, 6, 7, 6, 4];
+const SPREAD_W = [3, 5, 6, 7, 7, 7, 8, 8, 8, 8, 8, 8, 8, 7, 7, 7, 6, 6, 5];
 function drawSpreadHair(cx, y0) {
   const p = PEOPLE.gabi;
-  SPREAD_W.forEach((w, i) => fpx(cx - w, y0 + i, w * 2, 1, p.hair));
-  // mechas
-  [[-7, 2, 4], [6, 2, 4], [-7, 9, 6], [6, 10, 6]].forEach(([dx, dy, h]) => fpx(cx + dx, y0 + dy, 1, h, p.hairHi));
-  fpx(cx - 2, y0 + 1, 4, 1, p.hairHi);
+  SPREAD_W.forEach((w, i) => fpx(cx - w, y0 + i, w * 2, 1, p.hairL));   // comprimento com luzes caramelo
+  [[-5, 1, 4], [4, 1, 4], [-8, 7, 6], [7, 8, 6], [-6, 14, 4], [5, 14, 4]].forEach(([dx, dy, h]) => fpx(cx + dx, y0 + dy, 1, h, p.hairLHi));
 }
 /* C — porta da cozinha se abre para o quintal */
 function shotC(lt, t) {
-  cam = { x: 176, y: 48, z: 2 };
+  cam = { x: 186, y: 102, z: 3 };
   blitSet(SET_YARD);
+  const z = cam.z;
   const open = ease(seg(lt, .5, 1.1));
-  fpx(206, 76, 15, 30, '#f2c46a'); fpx(206, 76, 15, 2, '#d9a54f');
-  fpx(206, 76, Math.max(2, Math.round(15 * (1 - open))), 30, '#4a3324');
+  fpx(206, 120, 15, 30, '#f2c46a'); fpx(206, 120, 15, 2, '#d9a54f');
+  fpx(206, 120, Math.max(2, Math.round(15 * (1 - open))), 30, '#4a3324');
   const g = lt > 2 ? { x: lerp(213, 190, ease(seg(lt, 2, 4.6))) } : null;
   const f = lt > 3 ? { x: lerp(213, 204, ease(seg(lt, 3, 5))) } : null;
   let hand = null;
@@ -3055,45 +3101,49 @@ function shotC(lt, t) {
   if (g) hand = drawPerson('gabi', g.x, GROUND_Y, { dir: -1, pose: 'walk', step: Math.floor(lt * 4) % 2, arms: 'flash', eyes: 'open' }).hand;
   const L = [];
   if (open > 0) {
-    const [dx, dy] = wf(206, 76);
-    L.push({ mask: c => { c.fillStyle = 'rgba(255,255,255,1)'; c.fillRect(dx, dy, 30, 60); c.fillStyle = 'rgba(255,255,255,.55)'; c.beginPath(); c.moveTo(dx, dy + 60); c.lineTo(dx + 30, dy + 60); c.lineTo(dx + 30 - 40 * open, FH); c.lineTo(dx - 60 * open, FH); c.closePath(); c.fill(); }, warm: '#ffd9a0' });
+    const [dx, dy] = wf(206, 120);
+    L.push({ mask: c => { c.fillStyle = 'rgba(255,255,255,1)'; c.fillRect(dx, dy, 15 * z, 30 * z); c.fillStyle = 'rgba(255,255,255,.55)'; c.beginPath(); c.moveTo(dx, dy + 30 * z); c.lineTo(dx + 15 * z, dy + 30 * z); c.lineTo(dx + 15 * z - 20 * z * open, FH); c.lineTo(dx - 30 * z * open, FH); c.closePath(); c.fill(); }, warm: '#ffd9a0' });
   }
-  if (hand && lt > 1.5) { const [hx, hy] = wf(hand[0], hand[1]); L.push(lCone(hx, hy, hx - 90, FH, hx - 30, FH)); }
+  if (hand && lt > 1.5) { const [hx, hy] = wf(hand[0], hand[1]); L.push(lCone(hx, hy, hx - 70, FH, hx - 20, FH)); }
   lightPass('#2b3352', L);
 }
-/* D — quintal: procurando com a lanterna */
+/* D — quintal: procurando com a lanterna (plano geral, céu e árvore) */
 function shotD(lt, t) {
   const gx = lerp(200, 78, seg(lt, 0, 6.5));
   const fxp = lerp(216, 96, seg(lt, .3, 7));
-  cam = { x: clamp(gx - 70, 0, 96), y: 0, z: 1 };
+  cam = { x: clamp(gx - 58, 0, 132), y: 0, z: 1 };
   blitSet(SET_YARD);
-  drawStars(STARS_YARD, t);
+  drawStars(STARS_YARD, t); drawMoon(150, 20);
   drawBush(t, lt > 3.5 && lt < 4.3 ? 1 : lt > 7.6 && lt < 8.2 ? 1 : 0);
   const walking = lt < 6.5;
   drawPerson('fil', fxp, GROUND_Y, { dir: -1, pose: lt < 7 ? 'walk' : 'stand', step: Math.floor(lt * 4 + 1) % 2, arms: lt < 4 ? 'rub' : 'down', eyes: lt < 5.5 ? 'half' : 'open', talk: talking('fil', t) });
   const hand = drawPerson('gabi', gx, GROUND_Y, { dir: -1, pose: walking ? 'walk' : 'stand', step: Math.floor(lt * 4) % 2, arms: 'flash', eyes: 'open', talk: talking('gabi', t) }).hand;
   const [hx, hy] = wf(hand[0], hand[1]);
   const aim = ease(seg(lt, 7.4, 8.2));
-  const tx = lerp(hx - 46, wf(50, 98)[0], aim), ty = lerp(FH, wf(50, 98)[1] + 6, aim);
-  bubbleNow = { x: wf(52, 86)[0], y: wf(52, 86)[1] };
-  lightPass('#20263f', [lCone(hx, hy, tx - 16, ty + 4, tx + 16, ty + 10)]);
+  const tx = lerp(hx - 40, wf(50, 142)[0], aim), ty = lerp(wf(0, 172)[1], wf(50, 142)[1] + 6, aim);
+  bubbleNow = at(52, 130);
+  const [mx, my] = wf(150, 20);
+  lightPass('#20263f', [
+    lCone(hx, hy, tx - 16, ty + 4, tx + 16, ty + 10),
+    { mask: c => radialFill(c, mx, my, 7, '255,255,255', 1), glow: c => radialFill(c, mx, my, 26, '200,210,255', .1, .2) },
+  ]);
 }
 /* E — a luz da lanterna procurando no escuro */
 function shotE(lt, t) {
-  cam = { x: 26, y: 62, z: 3 };
+  cam = { x: 32, y: 104, z: 3 };
   blitSet(SET_YARD);
   drawBush(t, 0);
-  const path = [[20, 30, 0], [110, 36, 1.1], [34, 96, 2.2], [69, 104, 3.0]];
+  const path = [[22, 40, 0], [88, 64, 1.1], [30, 134, 2.2], [56, 124, 3.0]];
   let px = path[0][0], py = path[0][1];
   for (let i = 1; i < path.length; i++) {
     const u = ease(seg(lt, path[i - 1][2], path[i][2]));
     if (lt >= path[i - 1][2]) { px = lerp(path[i - 1][0], path[i][0], u); py = lerp(path[i - 1][1], path[i][1], u); }
   }
-  lightPass('#0b0f1e', [{ mask: c => radialFill(c, px, py, 22, '255,255,255', 1, .7), glow: c => radialFill(c, px, py, 20, '255,236,180', .08, .5) }]);
+  lightPass('#0b0f1e', [{ mask: c => radialFill(c, px, py, 26, '255,255,255', 1, .7), glow: c => radialFill(c, px, py, 24, '255,236,180', .08, .5) }]);
   if (lt > 2.7) {   // olhinhos brilhando no meio da moita
     const blink = lt > 3.45 && lt < 3.6;
-    const [ex, ey] = wf(48, 99);
-    if (!blink) { fx.fillStyle = '#e8f08a'; fx.fillRect(ex, ey, 3, 3); fx.fillRect(ex + 9, ey, 3, 3); fx.fillStyle = '#ffffff'; fx.fillRect(ex + 2, ey, 1, 1); fx.fillRect(ex + 11, ey, 1, 1); }
+    const [ex, ey] = wf(46, 142);
+    if (!blink) { fx.fillStyle = '#e8f08a'; fx.fillRect(ex, ey, 4, 4); fx.fillRect(ex + 12, ey, 4, 4); fx.fillStyle = '#ffffff'; fx.fillRect(ex + 3, ey, 1, 1); fx.fillRect(ex + 15, ey, 1, 1); }
   }
 }
 /* F — close no filhote */
@@ -3103,95 +3153,98 @@ function shotF(lt, t) {
   const jit = Math.floor(t * 12) % 2;   // tremendo de frio/medo
   const blink = (lt > 7 && lt < 7.18) || (lt > 3.2 && lt < 3.35);
   const eyes = blink ? 'closed' : 'shine';
-  bigKitten(40 + jit, 66, 2, { body: 'sit', eyes, tail: 'up', headDx: lt > 4.5 && lt < 7 ? 1 : 0, headDy: lt > 5.5 && lt < 7 ? 1 : 0 });
-  for (let i = 0; i < 9; i++) fpx(28 + i * 11, 116 - (i % 3) * 3, 3, 14, '#0f1d14');   // capim na frente
-  lightPass('#151a2e', [{ mask: c => radialFill(c, 72, 92, 52, '255,255,255', 1, .5), glow: c => radialFill(c, 72, 92, 46, '255,236,180', .07, .4) }]);
+  const kx = 2 + jit, ky = 90;
+  bigKitten(kx, ky, 3, { body: 'sit', eyes, tail: 'up', headDx: lt > 4.5 && lt < 7 ? 1 : 0, headDy: lt > 5.5 && lt < 7 ? 1 : 0 });
+  bubbleNow = kitHead(2, ky, 3);
+  for (let i = 0; i < 9; i++) fpx(2 + i * 12, 164 - (i % 3) * 4, 3, 30, '#0f1d14');   // capim na frente
+  lightPass('#151a2e', [{ mask: c => radialFill(c, 54, 122, 70, '255,255,255', 1, .5), glow: c => radialFill(c, 54, 122, 60, '255,236,180', .07, .4) }]);
 }
-/* G — plano médio: ela mostra o filhote para ele */
+/* G — campo e contracampo: os dois, close nela com o filhote, close nele */
 function shotG(lt, t) {
-  cam = { x: 50, y: 58, z: 2 };
+  cam = lt < 5.8 ? { x: 58, y: 76, z: 2 } : lt < 9 ? { x: 58, y: 102, z: 3 } : { x: 80, y: 102, z: 3 };
   blitSet(SET_YARD);
   drawBush(t, 0);
-  const kitPose = 'sit';
-  drawPerson('gabi', 72, GROUND_Y, { dir: 1, pose: 'stand', arms: lt < 9.5 ? 'offer' : 'hold', kitten: kitPose, eyes: 'open', talk: talking('gabi', t) });
-  const hand = drawPerson('fil', 100, GROUND_Y, { dir: -1, pose: 'stand', arms: lt > 1 && lt < 3 ? 'rub' : 'flash', eyes: lt < 2 ? 'half' : 'open', talk: talking('fil', t) }).hand;
-  const L = [lRadial(wf(84, 84)[0], wf(84, 84)[1], 70, .55)];
-  if (!(lt > 1 && lt < 3)) { const [hx, hy] = wf(hand[0], hand[1]); L.push(lCone(hx, hy, hx - 34, hy - 24, hx - 34, hy + 4, .6), lRadial(...wf(84, 84), 22, .6)); }
+  drawPerson('gabi', 74, GROUND_Y, { dir: 1, pose: 'stand', arms: lt < 9.5 ? 'offer' : 'hold', kitten: 'sit', eyes: 'open', talk: talking('gabi', t) });
+  const rub = lt > 1 && lt < 3;
+  const hand = drawPerson('fil', 100, GROUND_Y, { dir: -1, pose: 'stand', arms: rub ? 'rub' : 'flash', eyes: lt < 2 ? 'half' : 'open', talk: talking('fil', t) }).hand;
+  const z = cam.z, L = [lRadial(...wf(86, 128), 36 * z, .55)];
+  if (!rub) { const [hx, hy] = wf(hand[0], hand[1]); L.push(lCone(hx, hy, hx - 17 * z, hy - 12 * z, hx - 17 * z, hy + 2 * z, .6), lRadial(...wf(85, 128), 11 * z, .6)); }
   lightPass('#262d4a', L);
 }
 /* H — frente: deixam o filhote depois do portão e voltam para dentro */
 function shotH(lt, t) {
-  // G carrega o filhote até a calçada, F abre o portão
   const gPath = [[0, 128], [2.4, 58], [3.3, 30], [3.9, 30], [4.9, 58], [9.4, 182]];
   const fPath = [[0, 146], [1.8, 84], [4.6, 84], [5.2, 96], [9.6, 186]];
-  const at = (path) => { for (let i = 1; i < path.length; i++) if (lt <= path[i][0]) { const u = seg(lt, path[i - 1][0], path[i][0]); return [lerp(path[i - 1][1], path[i][1], u), path[i][1] !== path[i - 1][1], Math.sign(path[i][1] - path[i - 1][1])]; } const l = path[path.length - 1]; return [l[1], false, 1]; };
-  const [gx, gMoving, gDir] = at(gPath), [fxx, fMoving, fDir] = at(fPath);
-  cam = { x: lerp(0, 104, ease(seg(lt, 5.2, 9.2))), y: 0, z: 1 };
+  const atPath = (path) => { for (let i = 1; i < path.length; i++) if (lt <= path[i][0]) { const u = seg(lt, path[i - 1][0], path[i][0]); return [lerp(path[i - 1][1], path[i][1], u), path[i][1] !== path[i - 1][1], Math.sign(path[i][1] - path[i - 1][1])]; } const l = path[path.length - 1]; return [l[1], false, 1]; };
+  const [gx, gMoving, gDir] = atPath(gPath), [fxx, fMoving, fDir] = atPath(fPath);
+  cam = lt < 5.6 ? { x: lt < 3.3 ? Math.max(8, gx - 22) : 8, y: 186, z: 2 } : { x: lerp(118, 128, seg(lt, 5.6, 12)), y: 108, z: 1 };
   blitSet(SET_FRONT);
-  drawStars(STARS_FRONT, t); drawMoon(112, 18);
+  drawStars(STARS_FRONT, t);
   const gateOpen = ease(seg(lt, 1.6, 2.4)) * (1 - ease(seg(lt, 4.6, 5.0)));
   const carrying = lt < 3.4;
   const crouch = lt > 3.3 && lt < 3.95;
   if (!carrying) tinyKitten('sit', 23, GROUND_F, false);
   // porta abre e fecha; luz da janela acende e apaga
   const doorOpen = seg(lt, 8.6, 9.0) * (1 - seg(lt, 10.0, 10.4));
-  if (doorOpen > 0) { fpx(176, 78, 16, 30, '#f2c46a'); fpx(176, 78, Math.max(2, Math.round(16 * (1 - doorOpen))), 30, '#4a3324'); }
+  if (doorOpen > 0) { fpx(176, 232, 16, 30, '#f2c46a'); fpx(176, 232, Math.max(2, Math.round(16 * (1 - doorOpen))), 30, '#4a3324'); }
   const winOn = lt > 10.5 && lt < 11.5;
-  if (winOn) { fpx(204, 62, 11, 10, '#f3c46a'); fpx(217, 62, 11, 10, '#f3c46a'); fpx(204, 73, 11, 11, '#f3c46a'); fpx(217, 73, 11, 11, '#f3c46a'); }
+  if (winOn) { fpx(204, 216, 11, 10, '#f3c46a'); fpx(217, 216, 11, 10, '#f3c46a'); fpx(204, 227, 11, 11, '#f3c46a'); fpx(217, 227, 11, 11, '#f3c46a'); }
   if (lt < 10.1) drawPerson('fil', fxx, GROUND_F, { dir: fMoving ? fDir : -1, pose: fMoving ? 'walk' : 'stand', step: Math.floor(lt * 4 + 1) % 2, arms: lt > 1.4 && lt < 2.4 ? 'reach' : 'down', eyes: 'open' });
   drawGate(gateOpen);
   if (lt < 9.9) drawPerson('gabi', gx, GROUND_F, { dir: gMoving ? gDir : -1, pose: crouch ? 'crouch' : gMoving ? 'walk' : 'stand', step: Math.floor(lt * 4) % 2, arms: carrying ? 'hold' : crouch ? 'reach' : 'down', kitten: carrying ? 'sit' : null, eyes: 'open' });
-  const [lx, ly] = wf(23, 34);
-  const L = [lRadial(lx, ly + 36, 44, .95, '#ffe3b0', .12)];
-  if (doorOpen > 0 || winOn) { const [wx, wy] = doorOpen > 0 ? wf(176, 78) : wf(204, 62); L.push(doorOpen > 0 ? lRect(wx, wy, 16, 30) : lRect(wx, wy, 24, 22)); }
+  const [lx, ly] = wf(LAMP_F[0], LAMP_F[1]);
+  const L = [lRadial(lx, ly + 40 * cam.z, 56 * cam.z, .95, '#ffe3b0', .12)];
+  if (doorOpen > 0 || winOn) { const [wx, wy] = doorOpen > 0 ? wf(176, 232) : wf(204, 216); L.push(doorOpen > 0 ? lRect(wx, wy, 16, 30) : lRect(wx, wy, 24, 22)); }
   lightPass('#55638f', L);
 }
-/* I — close: o filhote sozinho, atrás das grades do portão */
+/* I — close: o filhote sozinho, visto por entre as grades do portão */
 function shotI(lt, t) {
   cam = { x: 0, y: 0, z: 1 };
   blitSet(SET_CLOSE_GATE);
   const jit = Math.floor(t * 10) % 2;
   const eyes = lt < 3.4 ? 'up' : lt < 3.55 ? 'closed' : 'shine';
-  bigKitten(44 + jit, 58, 2, { body: 'sit', eyes, headDy: lt > 3.6 ? 1 : 0, tail: 'up' });
-  for (let x = 6; x < FW; x += 16) { fx.fillStyle = '#0d1018'; fx.fillRect(x, 0, 4, FH); fx.fillStyle = '#2a3044'; fx.fillRect(x, 0, 1, FH); }
-  fx.fillStyle = '#0d1018'; fx.fillRect(0, 10, FW, 4); fx.fillRect(0, 112, FW, 4);
-  lightPass('#4a5583', [lRadial(30, 20, 110, .9, '#ffe0a8', .06)]);
+  const ky = 82;
+  bigKitten(1 + jit, ky, 3, { body: 'sit', eyes, headDy: lt > 3.6 ? 1 : 0, tail: 'up' });
+  bubbleNow = kitHead(1, ky, 3);
+  for (let x = -2; x < FW; x += 36) { fx.fillStyle = '#0d1018'; fx.fillRect(x, 0, 4, FH); fx.fillStyle = '#2a3044'; fx.fillRect(x, 0, 1, FH); }
+  fx.fillStyle = '#0d1018'; fx.fillRect(0, 14, FW, 5); fx.fillRect(0, 174, FW, 5);
+  lightPass('#4a5583', [lRadial(24, 24, 170, .9, '#ffe0a8', .06)]);
 }
 /* J — ele passa espremido entre as grades */
 function shotJ(lt, t) {
   cam = { x: 0, y: 0, z: 1 };
   blitSet(SET_CLOSE_GATE);
-  fx.fillStyle = '#3d414d'; fx.fillRect(0, 96, 64, 32);
-  fx.fillStyle = '#4a4a52'; fx.fillRect(64, 96, FW - 64, 32);
-  // filhote: chega, abaixa, se espreme, passa e sai correndo
-  const x = lt < 1.6 ? lerp(-50, 6, seg(lt, 0, 1.6)) : lt < 4.4 ? lerp(6, 34, seg(lt, 1.6, 4.4)) : lerp(34, 150, seg(lt, 4.4, 7.6));
+  fx.fillStyle = '#4a4a52'; fx.fillRect(62, 132, FW - 62, 60);   // do lado de dentro: piso do quintal
+  const x = lt < 1.6 ? lerp(-80, -12, seg(lt, 0, 1.6)) : lt < 4.4 ? lerp(-12, 22, seg(lt, 1.6, 4.4)) : lerp(22, 120, seg(lt, 4.4, 7.6));
   const squeeze = lt > 1.6 && lt < 4.4;
   const wig = squeeze ? (Math.floor(t * 9) % 2) : 0;
   const body = squeeze ? 'crouch' : (Math.floor(t * 8) % 2 ? 'run1' : 'run2');
-  bigKitten(x + wig, 60, 2, { body, eyes: squeeze ? 'right' : 'right', tail: squeeze ? 'swish' : 'up' });
+  bigKitten(x + wig, 84, 3, { body, eyes: 'right', tail: squeeze ? 'swish' : 'up' });
   // grade (vista de lado): as barras ficam na frente
-  for (const bx of [62, 70]) { fx.fillStyle = '#0d1018'; fx.fillRect(bx, 0, 3, 100); fx.fillStyle = '#2a3044'; fx.fillRect(bx, 0, 1, 100); }
-  fx.fillStyle = '#0d1018'; fx.fillRect(58, 8, 20, 4); fx.fillRect(58, 94, 20, 3);
-  lightPass('#4a5583', [lRadial(10, 20, 90, .7, '#ffe0a8', .05)]);
+  for (const bx of [58, 68]) { fx.fillStyle = '#0d1018'; fx.fillRect(bx, 0, 4, 150); fx.fillStyle = '#2a3044'; fx.fillRect(bx, 0, 1, 150); }
+  fx.fillStyle = '#0d1018'; fx.fillRect(54, 12, 22, 5); fx.fillRect(54, 144, 22, 4);
+  lightPass('#4a5583', [lRadial(14, 24, 150, .7, '#ffe0a8', .05)]);
 }
 /* K — na frente da porta: "tô com frio..." */
 function shotK(lt, t) {
   cam = { x: 0, y: 0, z: 1 };
   blitSet(SET_CLOSE_DOOR);
   const walking = lt < 1.6;
-  const x = walking ? lerp(-50, 44, seg(lt, 0, 1.6)) : 44;
+  const x = walking ? lerp(-80, 2, seg(lt, 0, 1.6)) : 2;
+  const ky = 104;
   const sitting = !walking;
   const jit = sitting ? Math.floor(t * 11) % 2 : 0;
   const eyes = lt < 2 ? 'right' : lt < 6 ? 'up' : lt < 6.15 ? 'closed' : 'shine';
-  bigKitten(x + jit, 62, 2, sitting ? { body: 'sit', eyes, tail: 'up', headDy: lt > 9 ? 1 : 0 } : { body: Math.floor(t * 8) % 2 ? 'run1' : 'run2', eyes: 'right', tail: 'up' });
+  bigKitten(x + jit, ky, 3, sitting ? { body: 'sit', eyes, tail: 'up', headDy: lt > 9 ? 1 : 0 } : { body: Math.floor(t * 8) % 2 ? 'run1' : 'run2', eyes: 'right', tail: 'up' });
+  bubbleNow = kitHead(2, ky, 3);
   // fumacinha da respiração no frio
   if (sitting) {
     const ph = (lt - 2) % 2.4;
-    if (ph < 1.2) { const a = (1 - ph / 1.2) * .6; fx.fillStyle = `rgba(235,240,255,${a.toFixed(2)})`; fx.fillRect(x + 46 + ph * 6, 76 - ph * 8, 3, 2); fx.fillRect(x + 48 + ph * 7, 74 - ph * 9, 2, 2); }
+    if (ph < 1.2) { const a = (1 - ph / 1.2) * .6; fx.fillStyle = `rgba(235,240,255,${a.toFixed(2)})`; fx.fillRect(x + 68 + ph * 8, ky + 30 - ph * 11, 4, 3); fx.fillRect(x + 71 + ph * 9, ky + 27 - ph * 12, 3, 3); }
   }
   // folha voando com o vento
-  if (lt > 2.6 && lt < 5.4) { const u = seg(lt, 2.6, 5.4); fx.fillStyle = '#9a6a3a'; fx.fillRect(lerp(-6, 150, u), 100 - Math.sin(u * 9) * 8 - u * 20, 3, 2); }
-  lightPass('#46527e', [lRadial(120, 10, 120, .35), lRadial(x + 26, 84, 46, .55, '#dfe6ff')]);
+  if (lt > 2.6 && lt < 5.4) { const u = seg(lt, 2.6, 5.4); fx.fillStyle = '#9a6a3a'; fx.fillRect(lerp(-6, 114, u), 150 - Math.sin(u * 9) * 10 - u * 30, 4, 2); }
+  lightPass('#46527e', [lRadial(100, 10, 160, .35), lRadial(x + 52, 140, 62, .55, '#dfe6ff')]);
 }
 
 /* ---------- quadro a quadro ---------- */
@@ -3241,10 +3294,10 @@ function drawFilm(t) {
 const film = { k: 1, playing: false, t0: 0, clock: 'perf', src: null, audio: null, audioReady: null, ended: false };
 function filmResize() {
   const dpr = window.devicePixelRatio || 1;
-  const availW = Math.min(window.innerWidth - 20, 620), availH = window.innerHeight * .64;
-  const k = Math.max(1, Math.floor(Math.min(availW / FW, availH / FH) * dpr));
-  filmCv.width = FW * k; filmCv.height = FH * k;
-  film.k = k / dpr;
+  const availW = window.innerWidth, availH = window.innerHeight;   // ocupa a tela toda (sem cortar)
+  const k = Math.max(1, Math.min(availW / FW, availH / FH) * dpr);
+  filmCv.width = Math.round(FW * k); filmCv.height = Math.round(FH * k);
+  film.k = filmCv.width / FW / dpr;
   filmCv.style.width = FW * film.k + 'px'; filmCv.style.height = FH * film.k + 'px';
 }
 window.addEventListener('resize', () => { if (film.playing) filmResize(); });
