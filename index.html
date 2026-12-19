@@ -151,6 +151,40 @@
     border-radius:12px;padding:10px 18px;font:inherit;font-size:14px;opacity:.75;cursor:pointer
   }
 
+  /* ---------- CENA 2: DE VOLTA PARA CASA (interativa) ---------- */
+  .s2next{position:absolute;right:7%;bottom:21%;width:62px;height:62px;border-radius:50%;border:0;
+    background:var(--btn);display:flex;align-items:center;justify-content:center;cursor:pointer;
+    box-shadow:0 4px 18px rgba(0,0,0,.45);opacity:0;pointer-events:none;transition:opacity .5s ease}
+  .s2next:active{background:var(--btn-press)}
+  .s2next.show{opacity:1;pointer-events:auto;animation:s2nudge 1.5s ease-in-out infinite}
+  @keyframes s2nudge{0%,100%{transform:translateX(0)}50%{transform:translateX(5px)}}
+  .s2hint{position:absolute;right:4%;bottom:calc(21% - 28px);font-size:13px;line-height:1.3;font-style:italic;
+    text-shadow:0 1px 3px #000;opacity:0;transition:opacity .6s ease;pointer-events:none}
+  .s2hint.show{opacity:.75}
+  .s2act{position:absolute;left:50%;bottom:21%;transform:translateX(-50%);display:flex;align-items:center;gap:9px;
+    padding:12px 22px 12px 16px;border:0;border-radius:26px;background:var(--btn);color:#fff;
+    font:inherit;font-size:17px;font-weight:600;line-height:1.2;cursor:pointer;white-space:nowrap;
+    box-shadow:0 4px 18px rgba(0,0,0,.45);opacity:0;pointer-events:none;transition:opacity .5s ease}
+  .s2act:active{background:var(--btn-press)}
+  .s2act.show{opacity:1;pointer-events:auto}
+  .s2act i{width:22px;height:22px;border-radius:50%;flex:none;
+    background:radial-gradient(circle,#c8463c 0 3px,#151417 3.5px 6px,#2c2c34 6.5px 7px,#151417 7.5px)}
+  .s2yt{position:absolute;left:50%;top:max(10px,env(safe-area-inset-top));transform:translateX(-50%);
+    width:min(calc(100% - 14px),440px);padding:7px 7px 6px;border-radius:12px;line-height:1.3;
+    background:#1c1820;border:1px solid #3a3040;box-shadow:0 6px 24px rgba(0,0,0,.55);
+    opacity:0;pointer-events:none;transition:opacity .8s ease}
+  .s2yt.show{opacity:1;pointer-events:auto}
+  .s2fr{position:relative;width:100%;aspect-ratio:16/9;min-height:200px;border-radius:8px;overflow:hidden;background:#000}
+  .s2fr iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+  #s2cardhint{text-align:center;font-size:13px;opacity:.75;margin-top:5px}
+  .s2own{text-align:center;padding:16px 14px 14px}
+  #s2ownbtn{width:76px;height:76px;border-radius:50%;border:0;background:var(--btn);color:#fff;font-size:30px;
+    padding-left:7px;cursor:pointer;box-shadow:0 4px 16px rgba(0,0,0,.4);animation:s2pulse 1.6s ease-in-out infinite}
+  #s2ownbtn:active{background:var(--btn-press)}
+  @keyframes s2pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.07)}}
+  .s2own p{margin-top:9px;font-size:16px}
+  .s2own small{display:block;margin-top:6px;font-size:12px;opacity:.6;line-height:1.35}
+
   /* ---------- MODO DE INSPEÇÃO (?debug) ---------- */
   #debug{display:none;position:fixed;inset:0;overflow:auto;background:#191919;padding:12px;gap:14px;flex-wrap:wrap;align-content:flex-start}
   #debug figure{color:#999;font-size:11px;text-align:center}
@@ -177,6 +211,11 @@
     <div class="fbub" id="fbub"></div>
     <div class="fshade"></div>
     <p class="fsub" id="fsub"></p>
+    <button class="s2next" id="s2next" type="button" aria-label="Continuar"><svg viewBox="0 0 24 24" width="30" height="30" aria-hidden="true"><path d="M5 12h13M12.5 6l6 6-6 6" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+    <p class="s2hint" id="s2hint"></p>
+    <button class="s2act" id="s2act" type="button"><i></i>Pegar o disco</button>
+    <div class="s2yt" id="s2yt"><div class="s2fr"><div id="s2ytp"></div></div><p id="s2cardhint">aperte o ▶ do vídeo para tocar</p></div>
+    <div class="s2yt s2own" id="s2own"><button id="s2ownbtn" type="button" aria-label="Tocar a música">▶</button><p>Tocar a música</p><small>O vídeo do YouTube não abriu aqui, então vai uma batida no estilo anos 80.</small></div>
   </div>
   <div class="fend" id="fend">
     <p>Continua...</p>
@@ -2675,9 +2714,40 @@ const HEAD_SIDE = {   // olhando para a direita (3/4)
     'LLLL..ss....',
   ],
 };
+const HEAD_FRONT = {   // de frente (cena 2: dança)
+  gabi: [
+    '...HHHHHH...',
+    '..HHHhhHHH..',
+    '.HHHHHHHHHH.',
+    'HHHHSSSSHHHH',
+    'HHHSSSSSSHHH',
+    'LHHSSSSSSHHL',
+    'LLHSSSSSSHLL',
+    'LlLSSSSSSLlL',
+    'LLLSSSSSSLLL',
+    'LLlLSSSSLlLL',
+    'LLLL.ss.LLLL',
+  ],
+};
+const HEAD_BACK = {   // de costas
+  gabi: [
+    '...HHHHHH...',
+    '..HHHhhHHH..',
+    '.HHHHhhHHHH.',
+    'HHHHHHHHHHHH',
+    'HHHHHHHHHHHH',
+    'LHHHHHHHHHHL',
+    'LLHHHHHHHHLL',
+    'LLLHHHHHHLLL',
+    'LlLLLHHLLLlL',
+    'LLLLlLLLLLLL',
+    'LLLLLLLlLLLL',
+  ],
+};
 function headGrid(key, view, o) {
-  const p = PEOPLE[key];
-  const g = HEAD_SIDE[key].map(r => r.split(''));
+  const p = PEOPLE[key], hk = p.head || key;
+  if (view === 'back') return HEAD_BACK[hk];
+  const g = (view === 'front' ? HEAD_FRONT[hk] : HEAD_SIDE[hk]).map(r => r.split(''));
   const ex = view === 'front' ? [4 + (o.look || 0), 7 + (o.look || 0)] : [6, 9];
   for (const x of ex) {
     if (o.eyes === 'closed') g[6][x] = 'E';
@@ -2767,18 +2837,24 @@ function drawPerson(key, x, y, o = {}) {
     U(9, 14 - (ext ? 1 : 0), 3 + ext, 2, p.shirtSh); U(12 + ext, 14 - (ext ? 1 : 0), 2, 2, p.skinSh);
   } else { U(1, 12, 2, 2, p.shirtSh); U(1, 14, 2, 3, p.skinSh); tat(1, 15); }
   // pernas
+  const lgA = p.legs || p.skinSh, lgB = p.legsHi || p.skin;   // pernas (pele ou calça)
   if (crouch) {
-    R(2, 21, 9, 2, p.shorts); R(8, 21, 2, 2, p.skin); R(3, 23, 3, 1, p.feet); R(8, 23, 3, 1, p.feet);
+    R(2, 21, 9, 2, p.shorts); R(8, 21, 2, 2, lgB); R(3, 23, 3, 1, p.feet); R(8, 23, 3, 1, p.feet);
   } else if (walk && !o.step) {
-    R(2, 19, 2, 4, p.skinSh); R(7, 19, 2, 4, p.skin); R(1, 23, 3, 1, p.feet); R(7, 23, 3, 1, p.feet);
+    R(2, 19, 2, 4, lgA); R(7, 19, 2, 4, lgB); R(1, 23, 3, 1, p.feet); R(7, 23, 3, 1, p.feet);
   } else if (walk) {
-    R(4, 19, 2, 4, p.skinSh); R(6, 19, 2, 3, p.skin); R(4, 23, 3, 1, p.feet); R(6, 22, 3, 1, p.feet);
+    R(4, 19, 2, 4, lgA); R(6, 19, 2, 3, lgB); R(4, 23, 3, 1, p.feet); R(6, 22, 3, 1, p.feet);
   } else {
-    R(3, 19, 2, 4, p.skinSh); R(6, 19, 2, 4, p.skin); R(3, 23, 3, 1, p.feet); R(6, 23, 3, 1, p.feet);
+    R(3, 19, 2, 4, lgA); R(6, 19, 2, 4, lgB); R(3, 23, 3, 1, p.feet); R(6, 23, 3, 1, p.feet);
   }
   // corpo
   U(2, 17, 8, 2, p.shorts);
   U(2, 11, 8, 6, p.shirt); U(2, 11, 1, 6, p.shirtSh); U(3, 16, 7, 1, p.shirtSh);
+  if (p.inner) U(8, 11, 1, 5, p.inner);   // camiseta clara por baixo da jaqueta
+  if (p.bag && !o.noBag) {               // bolsa a tiracolo
+    [[7, 11], [6, 12], [5, 13], [4, 14]].forEach(([a, b]) => U(a, b, 1, 1, p.bag));
+    U(0, 15, 4, 4, p.bag); U(0, 15, 4, 1, p.bagHi); U(3, 16, 1, 1, '#d8b45a');
+  }
   if (p.tee === 'cat') { U(4, 13, 1, 1, '#ece8f2'); U(7, 13, 1, 1, '#ece8f2'); U(5, 14, 2, 1, '#f29ab8'); }   // carinha de gato na camiseta
   // braço da frente
   const arms = o.arms || 'down';
@@ -3556,9 +3632,841 @@ function filmTick() {
   if (t >= FILM_LEN) { film.playing = false; endFilm(); return; }
   requestAnimationFrame(filmTick);
 }
-function endFilm() {
+function endFilm() {   // fim da cena 1: 5 s de tela escura e começa a cena 2
   fSub.classList.remove('show'); fBub.classList.remove('show');
+  startScene2(5);
+}
+
+/* =====================================================================
+   CENA 2: DE VOLTA PARA CASA (interativa)
+   Rua no fim da tarde -> seta -> casa -> quarto -> seta -> vitrola ->
+   "Pegar o disco" -> Play -> 1 minuto de dança -> escurece.
+   ===================================================================== */
+PEOPLE.gabiW = Object.assign({}, PEOPLE.gabi, {   // roupa de trabalho: jaqueta preta, calça preta, tênis branco
+  shirt: '#2b2832', shirtSh: '#1c1a21', shorts: '#30303e', legs: '#2d2e3d', legsHi: '#3c3d4f',
+  feet: '#eeece8', inner: '#e8e2ea', bag: '#8a5440', bagHi: '#a8694f', tee: null, head: 'gabi',
+});
+
+/* ---------- Gabriela de frente / de costas / de lado, para andar e dançar ---------- */
+const FIG_ARM = {   // braço do lado esquerdo da tela: [lx, ly, w, h, J=jaqueta|S=pele]; o direito é espelhado
+  down: [[1, 12, 2, 5, 'J'], [1, 17, 2, 1, 'S']],
+  hip:  [[0, 12, 2, 3, 'J'], [1, 15, 2, 1, 'J'], [2, 16, 2, 1, 'S']],
+  out:  [[-2, 12, 4, 2, 'J'], [-4, 12, 2, 2, 'S']],
+  up:   [[1, 11, 2, 2, 'J'], [0, 9, 2, 2, 'J'], [-1, 7, 2, 2, 'J'], [-2, 5, 2, 2, 'S']],
+  low:  [[1, 12, 2, 2, 'J'], [0, 14, 2, 2, 'J'], [-1, 16, 2, 1, 'J'], [-2, 17, 2, 1, 'S']],
+  in:   [[1, 12, 2, 3, 'J'], [2, 15, 2, 1, 'J'], [4, 14, 2, 1, 'S']],
+  snap: [[0, 12, 2, 3, 'J'], [-1, 10, 2, 2, 'J'], [-1, 9, 2, 1, 'S']],
+};
+function drawFig(key, x, y, o = {}) {
+  if (o.v === 'R' || o.v === 'L') return drawFigSide(key, x, y, o);
+  const p = PEOPLE[key], back = o.v === 'B';
+  x = Math.round(x);
+  const top = y - 24 + (o.dy || 0);
+  const R = (lx, ly, w, h, c) => fpx(x - 6 + lx, top + ly, w, h, c);
+  const col = { J: p.shirt, S: p.skin };
+  // pernas (os pés ficam no chão; o corpo sobe e desce)
+  const h0 = top + 19, fy = y - 1;
+  const leg = (side, st) => {
+    const r = (lx, yy, w, h, c) => fpx(x - 6 + (side < 0 ? lx : 12 - lx - w), yy, w, h, c);
+    const c = side < 0 ? p.legs : p.legsHi;
+    if (st === 'out') { r(2, h0, 2, 1, c); r(1, h0 + 1, 2, 1, c); r(0, h0 + 2, 2, 1, c); r(-1, h0 + 3, 2, 1, c); r(-3, h0 + 2, 2, 2, p.feet); return; }
+    if (st === 'toe') { r(3, h0, 2, fy - 1 - h0, c); r(3, fy - 1, 2, 2, p.feet); return; }
+    if (st === 'bend') { r(3, h0, 2, 1, c); r(4, h0 + 1, 2, Math.max(1, fy - h0 - 2), c); r(3, fy - 1, 2, 1, c); r(2, fy, 3, 1, p.feet); return; }
+    if (st === 'lift') { r(3, h0, 2, fy - h0 - 1, c); r(2, fy - 1, 3, 1, p.feet); return; }
+    r(3, h0, 2, fy - h0, c); r(2, fy, 3, 1, p.feet);
+  };
+  leg(-1, o.ll || 'st'); leg(1, o.rl || 'st');
+  // corpo
+  R(3, 17, 6, 2, p.shorts); R(3, 17, 6, 1, '#45424f');
+  R(2, 11, 8, 1, p.shirt); R(3, 12, 6, 5, p.shirt);
+  if (back) {
+    R(3, 11, 6, 4, p.hairL); R(4, 15, 4, 1, p.hairL); R(5, 12, 1, 3, p.hairLHi); R(7, 11, 1, 2, p.hairLHi);
+  } else {
+    R(5, 11, 2, 5, p.inner); R(4, 11, 1, 4, p.shirtSh); R(7, 11, 1, 4, p.shirtSh);
+    R(3, 11, 1, 3, p.hairL); R(8, 11, 1, 3, p.hairL); R(3, 14, 1, 1, p.hairLHi); R(8, 14, 1, 1, p.hairLHi);
+  }
+  // cabeça
+  fgrid(headGrid(key, back ? 'back' : 'front', { eyes: o.eyes, talk: o.talk }), x - 6, top, headPal(p));
+  // braços
+  const arm = (side, st) => (FIG_ARM[st] || FIG_ARM.down).forEach(([lx, ly, w, h, c]) =>
+    R(side < 0 ? lx : 12 - lx - w, ly, w, h, c === 'J' ? (side < 0 ? p.shirt : p.shirtSh) : col.S));
+  arm(-1, o.la || 'down'); arm(1, o.ra || 'down');
+}
+function drawFigSide(key, x, y, o) {
+  const p = PEOPLE[key], dir = o.v === 'L' ? -1 : 1;
+  const top = y - 24 + (o.dy || 0), h0 = top + 19, fy = y - 1;
+  const X = (lx, w = 1) => dir > 0 ? x - 6 + lx : x + 6 - lx - w;
+  const U = (lx, ly, w, h, c) => fpx(X(lx, w), top + ly, w, h, c);
+  U(0, 10, 4, 8, p.hairL); U(1, 11, 1, 6, p.hairLHi);   // cabelo atrás
+  U(4, 12, 2, 4, p.shirtSh); U(4, 16, 2, 1, p.skinSh);   // braço de trás
+  // pernas: pé em x + dir*dx; "toe" = na ponta do pé (calcanhar levantado, joelho dobrado)
+  const feet = o.feet || [{ dx: -1 }, { dx: 1 }];
+  feet.forEach((f, i) => {
+    const c = i ? p.legsHi : p.legs, fxw = x + dir * f.dx, hx = x - 1 + (i ? 0 : -dir * .5);
+    const n = fy - h0;
+    for (let r = 0; r < n; r++) {
+      const u = n > 1 ? r / (n - 1) : 0;
+      let cx = lerp(hx, fxw - 1, u);
+      if (f.toe && r > 0 && r < n - 1) cx += dir;   // joelho para a frente
+      fpx(Math.round(cx), h0 + r, 2, 1, c);
+    }
+    const fx0 = Math.round(fxw);
+    if (f.toe) { fpx(fx0 - (dir > 0 ? 1 : 0), fy - 1, 2, 1, p.feet); fpx(fx0 + (dir > 0 ? 0 : -1), fy, 2, 1, p.feet); }
+    else fpx(dir > 0 ? fx0 - 1 : fx0 - 2, fy, 3, 1, p.feet);
+  });
+  // corpo (mais fino de lado)
+  U(3, 17, 6, 2, p.shorts); U(3, 17, 6, 1, '#45424f');
+  U(3, 11, 6, 6, p.shirt); U(3, 11, 1, 6, p.shirtSh); U(4, 16, 5, 1, p.shirtSh); U(8, 11, 1, 4, p.inner);
+  // braço da frente
+  if (o.arm === 'bent') { U(5, 12, 2, 3, p.shirt); U(7, 14, 2, 1, p.shirt); U(9, 13, 1, 2, p.skin); }
+  else if (o.arm === 'up') { U(5, 11, 2, 2, p.shirt); U(7, 9, 2, 2, p.shirt); U(8, 7, 2, 2, p.skin); }
+  else { U(5, 12, 2, 4, p.shirt); U(5, 16, 2, 1, p.skin); }
+  fgrid(headGrid(key, 'side', { eyes: o.eyes, talk: o.talk }), x - 6, top, headPal(p), dir < 0);
+}
+
+/* ---------- RUA no fim da tarde ---------- */
+const ST_W = 300, ST_Y = 164, GATE_X = 196, GATE_W = 18;
+const BG_STREET = makeSet(240, 192, (r) => {
+  ['#2b2752', '#352c5c', '#433265', '#58386b', '#713f6f', '#8b4770', '#a65170', '#c05e6e', '#d6706b', '#e5876a', '#efa06c', '#f5b874']
+    .forEach((c, i) => r(0, i * 12, 240, 12, c));
+  r(0, 144, 240, 48, '#f6c07a');
+  blob(r, 118, 128, 14, '#f9cf86'); blob(r, 118, 128, 10, '#fde0a0'); blob(r, 118, 128, 7, '#fff0c2');   // sol se pondo
+  [[14, 34, 44, '#9a4f78'], [70, 24, 30, '#874875'], [150, 46, 56, '#b05a78'], [196, 30, 36, '#9c5278'],
+   [30, 70, 58, '#d4706f'], [168, 82, 46, '#df7e70'], [90, 98, 40, '#ec9a73']].forEach(([x, y, w, c]) => {
+    r(x, y, w, 2, c); r(x + 5, y - 1, w - 12, 1, c); r(x + Math.round(w * .35), y + 2, Math.round(w * .45), 1, c);
+  });
+  const rr = rng(3);
+  for (let x = -4; x < 240;) {      // prédios distantes
+    const w = 8 + Math.floor(rr() * 15), h = 10 + Math.floor(rr() * 26);
+    r(x, 152 - h, w, h + 40, '#6d4766');
+    if (rr() < .4) r(x + Math.floor(w / 2) - 1, 152 - h - 4, 2, 4, '#6d4766');   // antena
+    for (let wy = 152 - h + 3; wy < 150; wy += 5) for (let wx = x + 2; wx < x + w - 2; wx += 3) if (rr() < .22) r(wx, wy, 1, 2, '#f7c983');
+    x += w + Math.floor(rr() * 4);
+  }
+});
+function bld(r, x, w, top, c, cs, rr, opt = {}) {   // fachada simples com janelas
+  r(x, top, w, 156 - top, c); r(x + w - 2, top, 2, 156 - top, cs); r(x - 1, top - 2, w + 2, 2, cs);
+  const lit = ['#ffd789', '#f7c46f', '#3d3550', '#463c5c'];
+  for (let wy = top + 6; wy < (opt.shopY || 150) - 6; wy += 12) for (let wx = x + 4; wx < x + w - 8; wx += 9) {
+    r(wx, wy, 5, 7, '#ece1d8'); r(wx + 1, wy + 1, 3, 5, lit[Math.floor(rr() * 4)]);
+  }
+}
+const SET_STREET = makeSet(ST_W, 192, (r) => {
+  const rr = rng(21);
+  bld(r, 0, 42, 58, '#7f9a9c', '#6a8486', rr);                                   // prédio verde-água
+  bld(r, 42, 56, 104, '#d39aa0', '#bd8389', rr, { shopY: 128 });                 // padaria
+  r(44, 120, 52, 3, '#a8545e');                                                  // letreiro
+  for (let i = 0; i < 52; i += 6) { r(44 + i, 126, 3, 6, '#f2ece4'); r(47 + i, 126, 3, 6, '#c9535f'); }   // toldo listrado
+  r(44, 132, 52, 1, '#9f4a54');
+  r(48, 136, 30, 18, '#5c3a33'); r(49, 137, 28, 16, '#f6cf86'); r(62, 137, 1, 16, '#5c3a33');   // vitrine acesa
+  [[51, 146], [55, 147], [66, 146], [71, 147]].forEach(([a, b]) => { r(a, b, 3, 2, '#c98a4b'); r(a, b, 3, 1, '#e3a964'); });  // pães
+  r(82, 136, 11, 20, '#4a2f2a'); r(83, 137, 9, 19, '#734a3c'); r(90, 146, 1, 2, '#e3c06f');
+  bld(r, 98, 40, 40, '#8f80a6', '#7b6d92', rr);                                  // prédio lilás
+  r(110, 138, 14, 18, '#3e3550'); r(111, 139, 12, 17, '#5a4c6e');
+  bld(r, 138, 38, 98, '#d9b87a', '#c4a266', rr);                                 // casinha amarela
+  r(146, 134, 10, 22, '#6b4b33'); r(147, 135, 8, 21, '#8a6142');
+  // casa da Gabriela
+  r(182, 56, 116, 74, '#ead2cf'); r(182, 56, 2, 74, '#d7bcb9'); r(296, 56, 2, 74, '#d7bcb9');
+  for (let i = 0; i < 14; i++) r(178 + i, 56 - i, 124 - i * 2, 1, i % 3 ? '#b4583f' : '#9c4a35');   // telhado
+  r(176, 56, 128, 2, '#8e4232');
+  r(190, 92, 18, 22, '#f4ece6'); r(191, 93, 16, 20, '#3c3a55'); r(198, 93, 1, 20, '#f4ece6'); r(191, 102, 16, 1, '#f4ece6');
+  r(252, 82, 22, 24, '#f4ece6'); r(253, 83, 20, 22, '#34324c'); r(262, 83, 1, 22, '#f4ece6');   // janela do quarto dela
+  r(250, 106, 26, 2, '#d8c8c0');
+  // muro com portão
+  r(176, 128, 124, 28, '#e3d4bd'); r(176, 126, 124, 3, '#c7b69c'); r(176, 154, 124, 2, '#c2b197');
+  for (let x = 180; x < 300; x += 12) r(x, 130, 1, 24, '#d6c6ad');
+  r(GATE_X, 128, GATE_W, 28, '#b9a283'); r(GATE_X, 128, GATE_W, 6, '#ead2cf');   // quintal visto pelo portão aberto
+  r(GATE_X - 2, 124, 2, 32, '#a99a83'); r(GATE_X + GATE_W, 124, 2, 32, '#a99a83');
+  r(222, 136, 6, 4, '#3f6ea0'); r(223, 137, 4, 2, '#eef3f7');                    // número da casa
+  // primavera (buganvília) por cima do muro
+  [[230, 126, 6], [240, 123, 5], [286, 125, 7], [276, 122, 4], [186, 124, 5]].forEach(([a, b, c]) => { blob(r, a, b, c, '#3f6a45'); });
+  [[228, 124], [233, 128], [241, 121], [237, 126], [284, 122], [289, 127], [280, 124], [275, 120], [185, 122], [189, 126]]
+    .forEach(([a, b]) => { r(a, b, 2, 2, '#e0578a'); r(a + 1, b, 1, 1, '#f28fb3'); });
+  // árvore da calçada
+  r(165, 118, 3, 40, '#4a3628');
+  blob(r, 166, 108, 12, '#3f6a45'); blob(r, 158, 114, 7, '#3f6a45'); blob(r, 174, 113, 8, '#3f6a45'); blob(r, 164, 103, 6, '#5a8a59');
+  // calçada, meio-fio e rua
+  r(0, 156, ST_W, 12, '#a79a92');
+  for (let x = 0; x < ST_W; x += 10) r(x, 156, 1, 12, '#968880');
+  r(0, 161, ST_W, 1, '#968880');
+  r(0, 168, ST_W, 2, '#7a6f6b'); r(0, 170, ST_W, 22, '#4d4858'); r(0, 170, ST_W, 1, '#3d3946');
+  for (let x = 4; x < ST_W; x += 22) r(x, 182, 10, 1, '#e8dcc0');
+  // postes
+  [30, 128].forEach(x => { r(x, 96, 2, 62, '#3b3a46'); r(x, 96, 7, 2, '#3b3a46'); r(x + 5, 98, 4, 2, '#56546a'); r(x - 1, 156, 4, 2, '#2f2e38'); });
+});
+const ST_LAMPS = [37, 135];
+
+function drawGatePanel(open) {   // portão de ferro verde; abre para dentro (dobradiça à esquerda)
+  const w = Math.max(3, Math.round(GATE_W * (1 - .84 * open)));
+  fpx(GATE_X, 128, w, 28, '#3f5a4b');
+  for (let x = GATE_X + 2; x < GATE_X + w - 1; x += 3) fpx(x, 130, 1, 25, '#324a3d');
+  fpx(GATE_X, 128, w, 2, '#4f6d5c'); fpx(GATE_X, 141, w, 1, '#4f6d5c');
+  if (open < .5) fpx(GATE_X + w - 3, 141, 2, 2, '#c9b46a');
+}
+function drawStreet(st, lt) {
+  const g = streetState(st, lt);
+  cam = g.cam;
+  cam.x = clamp(cam.x, 0, ST_W - FW / cam.z); cam.y = clamp(cam.y, 0, 192 - FH / cam.z);
+  { const vw = FW / cam.z, vh = FH / cam.z, bx = Math.round(cam.x * .35 * cam.z) / cam.z;
+    fx.drawImage(BG_STREET, bx, Math.round(cam.y * cam.z) / cam.z, vw, vh, 0, 0, FW, FH); }
+  blitSet(SET_STREET);
+  if (g.win > 0) {   // luz do quarto dela acendendo
+    fpx(253, 83, 20, 22, '#ffd98e'); fpx(253, 83, 4, 22, '#e7a0b8'); fpx(269, 83, 4, 22, '#e7a0b8'); fpx(262, 83, 1, 22, '#f4ece6');
+    fpx(253, 94, 20, 1, '#f0c574');
+  }
+  const person = () => {
+    if (!g.show) return;
+    if (g.view === 'side') drawPerson('gabiW', g.x, g.y, { pose: g.walking ? 'walk' : 'stand', step: g.step, eyes: g.eyes });
+    else drawFig('gabiW', g.x, g.y, { v: 'B', ll: g.walking && g.step ? 'lift' : 'st', rl: g.walking && !g.step ? 'lift' : 'st' });
+  };
+  if (g.behind) { person(); drawGatePanel(g.gate); } else { drawGatePanel(g.gate); person(); }
+  // luz dos postes e da janela
+  fx.globalCompositeOperation = 'lighter';
+  for (const lx of ST_LAMPS) {
+    const [sx, sy] = wf(lx, 100);
+    radialFill(fx, sx, sy, 16 * cam.z, '255,196,120', .35, .25);
+    const [px, py] = wf(lx, 160); radialFill(fx, px, py, 14 * cam.z, '255,190,120', .12, .4);
+  }
+  if (g.win > 0) { const [wx, wy] = wf(263, 94); radialFill(fx, wx, wy, 26 * cam.z, '255,200,120', .4 * g.win, .3); }
+  fx.globalCompositeOperation = 'source-over';
+  for (const lx of ST_LAMPS) fpx(lx + 1, 100, 4, 1, '#fff1c8');
+  if (g.fade > 0) { fx.fillStyle = `rgba(0,0,0,${Math.min(1, g.fade).toFixed(3)})`; fx.fillRect(0, 0, FW, FH); }
+}
+const ST_STOP = 8, ST2_WALK = 7.4;
+function streetState(st, lt) {
+  const g = { x: 0, y: ST_Y, view: 'side', walking: false, step: 0, show: true, gate: 0, behind: false, win: 0, fade: 0, eyes: null };
+  if (st === 'street') {
+    const tw = Math.min(lt, ST_STOP);
+    g.x = 8 + 12 * tw - (lt < ST_STOP ? 0 : 0); g.walking = lt < ST_STOP; g.step = Math.floor(lt * 4) % 2;
+    if (lt > ST_STOP + 1.2 && (lt % 3.3) < .14) g.eyes = 'closed';
+    g.cam = lt < 4.4 ? { x: 0, y: 0, z: 1 } : { x: Math.min(g.x, 8 + 12 * ST_STOP) - 18, y: 89, z: 2 };
+    g.fade = lt < 1.2 ? 1 - lt / 1.2 : 0;
+    return g;
+  }
+  // street2: anda até o portão, entra, fecha o portão, a luz do quarto acende
+  const x0 = 8 + 12 * ST_STOP, gx = GATE_X + GATE_W / 2;
+  g.x = Math.min(gx, x0 + (gx - x0) * lt / ST2_WALK); g.walking = lt < ST2_WALK; g.step = Math.floor(lt * 4) % 2;
+  if (lt >= 8.3) { g.view = 'back'; g.x = gx; }
+  g.gate = lt < 10 ? ease(seg(lt, 8.4, 9.0)) : 1 - ease(seg(lt, 10.0, 10.6));
+  if (lt >= 9.0) {
+    g.y = ST_Y - Math.round(12 * seg(lt, 9.0, 10.0)); g.behind = true;
+    g.walking = lt < 10; g.step = Math.floor(lt * 4) % 2;
+  }
+  if (lt >= 10.6) g.show = false;
+  const c0 = { x: Math.min(g.x, gx) - 22, y: 89 }, c1 = { x: 236, y: 50 }, u = ease(seg(lt, 10.7, 12.3));
+  g.cam = { x: lerp(c0.x, c1.x, u), y: lerp(c0.y, c1.y, u), z: 2 };
+  g.win = lt >= 12.6 ? 1 : 0;
+  g.fade = seg(lt, 14.3, 15.3);
+  return g;
+}
+
+/* ---------- QUARTO DELA ---------- */
+const RM_W = 140, RM_Y = 166, VIT = { x: 119, y: 133 };
+const SET_ROOM2 = makeSet(RM_W, 192, (r) => {
+  r(0, 0, RM_W, 146, '#bba4cf');
+  for (let x = 4; x < RM_W; x += 8) r(x, 0, 1, 146, '#b49bc8');   // papel de parede listradinho
+  r(0, 146, RM_W, 4, '#efe7f2'); r(0, 149, RM_W, 1, '#cfc2d8');
+  r(0, 150, RM_W, 42, '#9c6d4d');
+  [153, 157, 162, 168, 175, 183].forEach((yy, i) => {
+    r(0, yy, RM_W, 1, '#875a3f');
+    for (let x = (i * 13) % 21; x < RM_W; x += 21 + (i % 3) * 5) r(x, yy + 1, 1, ([157, 162, 168, 175, 183, 192][i]) - yy - 1, '#8f6246');
+  });
+  // porta (moldura; a folha é desenhada por cima)
+  r(5, 113, 24, 37, '#f3edf5'); r(7, 115, 20, 35, '#f6dcae'); r(7, 115, 20, 3, '#eccf9c');
+  // janela com céu de noite
+  r(38, 101, 28, 22, '#f3edf5'); r(40, 103, 24, 18, '#1f2448'); r(51, 103, 2, 18, '#f3edf5'); r(40, 111, 24, 1, '#f3edf5');
+  r(43, 105, 3, 3, '#efe8cf'); r(44, 104, 2, 1, '#efe8cf'); [[48, 107], [57, 105], [61, 115], [45, 116], [56, 117]].forEach(([a, b]) => r(a, b, 1, 1, '#e6e8ff'));
+  r(34, 99, 36, 1, '#7d6a84'); r(34, 99, 5, 27, '#e8a2c0'); r(65, 99, 5, 27, '#e8a2c0'); r(35, 99, 1, 27, '#f2bad1'); r(68, 99, 1, 27, '#d68cab');
+  // cama
+  r(27, 124, 5, 32, '#8b6a92'); r(27, 123, 5, 1, '#a585aa'); r(28, 127, 3, 1, '#a585aa');
+  r(31, 139, 46, 9, '#f4eff7');
+  r(31, 134, 11, 6, '#ffffff'); r(31, 139, 11, 1, '#e4dbe9'); r(33, 135, 7, 1, '#f1ebf5');
+  r(40, 136, 37, 6, '#e69ab8'); r(40, 136, 37, 1, '#f3b8ce'); r(40, 142, 37, 7, '#d4849f');
+  for (let x = 43; x < 76; x += 6) r(x, 138, 2, 2, '#f3b8ce');
+  r(31, 148, 46, 5, '#8b6a92'); r(32, 153, 2, 3, '#6e5274'); r(74, 153, 2, 3, '#6e5274');
+  // gatinho de pelúcia na cama
+  r(70, 131, 5, 5, '#f4ede4'); r(70, 130, 1, 1, '#f4ede4'); r(74, 130, 1, 1, '#f4ede4'); r(71, 132, 1, 1, '#2a2226'); r(73, 132, 1, 1, '#2a2226'); r(72, 133, 1, 1, '#ec8f93');
+  // criado-mudo e abajur
+  r(78, 141, 11, 15, '#dcc6a6'); r(78, 141, 11, 1, '#ead8bd'); r(79, 147, 9, 1, '#bca383'); r(83, 144, 2, 1, '#8d7457'); r(79, 156, 2, 2, '#bca383'); r(86, 156, 2, 2, '#bca383');
+  r(82, 136, 3, 5, '#efe3cf'); r(79, 130, 9, 6, '#f7d9a8'); r(80, 129, 7, 1, '#f7d9a8');
+  // prateleira com livros e plantinha
+  r(91, 120, 24, 2, '#dcc6a6');
+  [[93, 112, '#5b7fa6'], [95, 113, '#e0a33f'], [97, 111, '#7f5aa3'], [99, 114, '#c45c6a']].forEach(([a, b, c]) => r(a, b, 2, 120 - b, c));
+  r(108, 115, 5, 5, '#c9744f'); blob(r, 110, 112, 3, '#4f8a57'); r(111, 109, 1, 2, '#6fae6f');
+  // quadro com um disco
+  r(119, 98, 16, 16, '#3b2f3d'); r(120, 99, 14, 14, '#f2e6c8'); blob(r, 127, 106, 5, '#151417'); r(126, 105, 2, 2, '#c8463c');
+  // tapete (pista de dança)
+  for (let yy = -6; yy <= 6; yy++) {
+    const w = Math.round(28 * Math.sqrt(1 - (yy / 6.6) ** 2)), w2 = Math.round(20 * Math.sqrt(Math.max(0, 1 - (yy / 4.2) ** 2)));
+    r(96 - w, 169 + yy, w * 2, 1, '#ecc9d6'); if (w2) r(96 - w2, 169 + yy, w2 * 2, 1, '#dfaec4');
+  }
+  // móvel da vitrola, com discos
+  r(117, 142, 22, 14, '#6e4a36'); r(117, 142, 22, 1, '#8a634b'); r(119, 145, 18, 9, '#4f3324');
+  ['#c8463c', '#e0a33f', '#3f6ea0', '#e8e2ea', '#7f5aa3', '#2a2a30', '#d4849f', '#4f8a57'].forEach((c, i) => r(120 + i * 2, 146, 1, 7, c));
+  r(118, 156, 2, 2, '#4f3324'); r(136, 156, 2, 2, '#4f3324');
+});
+function drawDoorLeaf(open) {
+  const w = Math.max(3, Math.round(20 * (1 - .85 * open)));
+  fpx(7, 115, w, 35, '#e3d5c4'); fpx(7, 115, w, 1, '#efe4d6');
+  if (w > 8) { fpx(9, 118, w - 4, 12, '#d6c6b2'); fpx(9, 133, w - 4, 14, '#d6c6b2'); fpx(7 + w - 4, 132, 2, 2, '#c9a659'); }
+}
+function drawSleeve(withDisc) {   // capa do disco encostada no móvel
+  if (withDisc) { fpx(109, 145, 7, 2, '#151417'); fpx(110, 144, 5, 1, '#151417'); fpx(112, 145, 1, 1, '#3a3a42'); }
+  fpx(108, 147, 9, 9, '#f2c14e'); fpx(110, 149, 5, 5, '#e2577f'); fpx(112, 151, 1, 1, '#f2c14e'); fpx(108, 155, 9, 1, '#c99a36'); fpx(116, 147, 1, 9, '#d9a63e');
+}
+function drawDiscHeld(x, y) {   // disco na mão (de pé, um círculo)
+  x = Math.round(x); y = Math.round(y);
+  fpx(x - 1, y - 2, 3, 1, '#151417'); fpx(x - 2, y - 1, 5, 3, '#151417'); fpx(x - 1, y + 2, 3, 1, '#151417');
+  fpx(x, y, 1, 1, '#c8463c'); fpx(x - 1, y - 1, 1, 1, '#34343c');
+}
+function drawVitrola(v) {   // v: { disc, ang, arm (0 descansando .. 1 sobre o disco), drop }
+  const X = VIT.x, Y = VIT.y;
+  fpx(X + 1, Y - 9, 17, 9, 'rgba(235,228,245,.22)'); fpx(X + 1, Y - 9, 17, 1, 'rgba(240,235,250,.7)');   // tampa de acrílico aberta
+  fpx(X + 1, Y - 9, 1, 9, 'rgba(240,235,250,.5)'); fpx(X + 17, Y - 9, 1, 9, 'rgba(240,235,250,.5)'); fpx(X + 4, Y - 7, 1, 4, 'rgba(255,255,255,.35)');
+  fpx(X, Y, 19, 5, '#5a3524'); fpx(X, Y, 19, 1, '#6c4230');
+  fpx(X, Y + 5, 19, 4, '#8a5636'); fpx(X, Y + 5, 19, 1, '#a76c42');
+  for (let i = 0; i < 4; i++) { fpx(X + 2 + i * 2, Y + 6, 1, 1, '#5e3826'); fpx(X + 3 + i * 2, Y + 7, 1, 1, '#5e3826'); }
+  fpx(X + 12, Y + 6, 2, 2, '#e2d3ad'); fpx(X + 15, Y + 6, 2, 2, '#e2d3ad');
+  const pc = v.disc ? '#151417' : '#45454d';
+  fpx(X + 3, Y + 1, 9, 1, pc); fpx(X + 2, Y + 2, 11, 1, pc); fpx(X + 3, Y + 3, 9, 1, pc);
+  if (v.disc) {
+    fpx(X + 4, Y + 2, 2, 1, '#2c2c34'); fpx(X + 9, Y + 2, 2, 1, '#2c2c34'); fpx(X + 7, Y + 2, 1, 1, '#c8463c');
+    const a = v.ang || 0;
+    fpx(Math.round(X + 7.5 + Math.cos(a) * 4.4), Math.round(Y + 2 + Math.sin(a) * 1.1), 1, 1, '#6d6d79');
+  } else fpx(X + 7, Y + 2, 1, 1, '#9a9aa5');
+  // braço da agulha
+  const px = X + 16, py = Y + 1, arm = clamp(v.arm || 0, 0, 1);
+  const ex = lerp(X + 16, X + 10, arm), ey = lerp(Y + 4, Y + 2, arm) - (arm > .02 && !v.drop ? 1 : 0);
+  const n = Math.max(Math.abs(ex - px), Math.abs(ey - py));
+  for (let i = 0; i <= n; i++) fpx(Math.round(lerp(px, ex, i / n)), Math.round(lerp(py, ey, i / n)), 1, 1, '#d4d4dc');
+  fpx(px, py - 1, 2, 2, '#8c8c96'); fpx(Math.round(ex) - 1, Math.round(ey), 2, 1, '#f0f0f4');
+}
+function drawStringLights(t, glow) {   // varal de luzinhas na parede
+  const yAt = x => 100 + Math.round(4 * Math.sin(Math.PI * ((x % 47) / 47)));
+  if (!glow) { for (let x = 0; x < RM_W; x++) fpx(x, yAt(x), 1, 1, '#6a5670'); return; }
+  const cols = ['255,214,130', '255,176,200', '255,240,190'];
+  fx.globalCompositeOperation = 'lighter';
+  for (let x = 3, i = 0; x < RM_W; x += 7, i++) {
+    const tw = .6 + .4 * Math.sin(t * 2.1 + i * 1.7);
+    const [sx, sy] = wf(x, yAt(x) + 1.5);
+    radialFill(fx, sx, sy, 5 * cam.z, cols[i % 3], .28 * tw, .3);
+  }
+  fx.globalCompositeOperation = 'source-over';
+  for (let x = 3, i = 0; x < RM_W; x += 7, i++) fpx(x, yAt(x) + 1, 1, 2, `rgb(${cols[i % 3]})`);
+}
+
+/* ---------- coreografia (homenagem ao Motown 25, 1983) ---------- */
+const S2_BPM = 117, BEAT = 60 / S2_BPM, MW_S = 5, DANCE_LEN = 60;
+const CHOREO = [[0, 8, 'groove'], [8, 8, 'snap'], [16, 4, 'kick'], [20, 4, 'spin'], [24, 6, 'moon'], [30, 6, 'groove'],
+  [36, 4, 'point'], [40, 4, 'spin'], [44, 6, 'moonL'], [50, 2, 'pose'], [52, 4, 'kick'], [56, 8, 'groove'], [64, 4, 'spin'],
+  [68, 6, 'moon'], [74, 6, 'snap'], [80, 4, 'point'], [84, 4, 'spin'], [88, 6, 'moonL'], [94, 6, 'groove'], [100, 6, 'moon'],
+  [106, 4, 'spin'], [110, 999, 'final']];
+{ let cx = 96; for (const c of CHOREO) { c.x0 = cx; if (c[2] === 'moon') cx -= c[1] * MW_S; if (c[2] === 'moonL') cx += c[1] * MW_S; } }
+function dancePose(dt) {
+  const b = Math.max(0, dt) / BEAT;
+  const c = CHOREO.find(k => b >= k[0] && b < k[0] + k[1]) || CHOREO[CHOREO.length - 1];
+  const lb = b - c[0], bi = Math.floor(lb), ph = lb - bi;
+  const P = { v: 'F', x: c.x0, dy: 0, la: 'down', ra: 'down', ll: 'st', rl: 'st', move: c[2] };
+  switch (c[2]) {
+    case 'groove':
+      P.dy = ph < .35 ? 1 : 0;
+      if (bi % 2) { if (ph < .5) P.rl = 'bend'; P.la = 'in'; } else { if (ph < .5) P.ll = 'bend'; P.ra = 'in'; }
+      P.x += bi % 2 ? 1 : 0; P.talk = ph < .45 && bi % 4 < 2;
+      break;
+    case 'snap':
+      P.dy = ph < .25 ? 1 : 0; P.la = P.ra = ph < .5 ? 'snap' : 'in';
+      if (bi % 2) P.ll = ph < .5 ? 'bend' : 'st'; P.talk = bi % 2 === 0 && ph < .4;
+      break;
+    case 'kick':
+      if (bi % 2 === 0 && ph < .55) {
+        if (bi % 4 === 0) { P.ll = 'out'; P.la = 'out'; P.ra = 'low'; } else { P.rl = 'out'; P.ra = 'out'; P.la = 'low'; }
+        P.dy = -1;
+      } else { P.dy = ph < .3 ? 1 : 0; P.la = P.ra = 'in'; }
+      break;
+    case 'spin':
+      if (lb < 1.2) {
+        P.v = ['F', 'R', 'B', 'L', 'F', 'R', 'B', 'L'][Math.min(7, Math.floor(lb / 1.2 * 8))];
+        P.la = P.ra = 'in'; P.arm = 'bent'; P.feet = [{ dx: 0 }, { dx: 1 }];
+      } else if (lb < 3.5) { P.dy = -2; P.ll = P.rl = 'toe'; P.la = P.ra = 'low'; P.eyes = lb > 1.5 && lb < 3.2 ? 'closed' : null; }
+      else { P.dy = 1; P.ll = P.rl = 'bend'; P.la = P.ra = 'in'; }
+      break;
+    case 'moon': case 'moonL': {
+      const dir = c[2] === 'moon' ? 1 : -1;
+      P.v = dir > 0 ? 'R' : 'L'; P.x = c.x0 - dir * MW_S * lb;
+      const off = MW_S * (ph - .5), toeFar = bi % 2 === 0;
+      const toe = { dx: off, toe: true }, flat = { dx: -off };
+      P.feet = toeFar ? [toe, flat] : [flat, toe];
+      P.arm = 'bent';
+      break;
+    }
+    case 'point':
+      P.dy = ph < .2 ? 1 : 0;
+      if (lb < 2) { P.ra = 'up'; P.la = 'hip'; P.rl = 'bend'; } else { P.la = 'up'; P.ra = 'hip'; P.ll = 'bend'; }
+      break;
+    case 'pose':
+      P.dy = -2; P.ll = P.rl = 'toe'; P.ra = 'up'; P.la = 'low'; P.eyes = 'closed';
+      break;
+    case 'final':
+      if (lb < .6) { P.dy = 1; P.ll = P.rl = 'bend'; P.la = P.ra = 'in'; }
+      else { P.ra = 'up'; P.la = 'hip'; P.ll = 'bend'; P.eyes = lb > 1.5 ? 'closed' : null; }
+      break;
+  }
+  if (!P.eyes && (dt % 3.1) < .12) P.eyes = 'closed';
+  return P;
+}
+
+/* ---------- estados do quarto (posição da Gabriela, câmera, vitrola) ---------- */
+function roomState(st, lt) {
+  const g = { cam: { x: 0, y: 96, z: 2 }, door: 0, who: null, bagOnBed: false, disc: 'sleeve', vit: { disc: 0, ang: 0, arm: 0 }, fade: 0, light: 'room', heldDisc: null };
+  const follow = (x, off = 24) => ({ x: clamp(x - off, 0, RM_W - 54), y: 96, z: 2 });
+  if (st === 'room') {
+    g.fade = lt < 1 ? 1 - lt : 0;
+    g.door = lt < 4.6 ? ease(seg(lt, .5, 1.1)) : 1 - ease(seg(lt, 4.6, 5.2));
+    if (lt >= 1.2) {
+      const w = seg(lt, 1.5, 4.3), x = lerp(17, 56, w), y = Math.round(lerp(150, RM_Y, ease(seg(lt, 1.5, 2.8))));
+      const walking = lt >= 1.5 && lt < 4.3;
+      g.who = { kind: 'side', x, y, walking, step: Math.floor(lt * 4) % 2, noBag: lt >= 2.75 };
+      g.bagOnBed = lt >= 3.05;
+      if (lt >= 2.75 && lt < 3.05) { const u = (lt - 2.75) / .3; g.bagFly = [lerp(x - 4, 52, u), lerp(y - 9, 133, u) - Math.sin(Math.PI * u) * 8]; }
+      g.cam = follow(x);
+    }
+    return g;
+  }
+  g.bagOnBed = true;
+  if (st === 'room2') {
+    const w = seg(lt, 0, 3.4), x = lerp(56, 104, w), y = Math.round(lerp(RM_Y, 160, ease(seg(lt, 1.2, 3.4))));
+    g.who = { kind: 'side', x, y, walking: lt < 3.4, step: Math.floor(lt * 4) % 2, noBag: true };
+    g.cam = follow(x);
+    return g;
+  }
+  if (st === 'rec') {
+    g.cam = follow(110);
+    let x = 104, y = 160, pose = 'stand', arms = 'down';
+    if (lt < .35) { pose = 'crouch'; arms = 'reach'; }
+    else if (lt < .8) { pose = 'crouch'; arms = 'hold'; g.disc = 'hand'; }
+    else if (lt < 1.6) { arms = 'hold'; g.disc = 'hand'; x = lerp(104, 110, seg(lt, .9, 1.5)); }
+    else { arms = 'offer'; x = 110; g.disc = lt < 2.1 ? 'hand' : 'platter'; }
+    const walking = lt >= .9 && lt < 1.5;
+    g.who = { kind: 'side', x, y, pose: walking ? 'walk' : pose, step: Math.floor(lt * 4) % 2, arms, noBag: true };
+    if (g.disc === 'hand') {
+      const crouchUp = pose === 'crouch' ? 5 : 0;
+      let hx = x - 6 + (arms === 'offer' ? 17 : 13), hy = y - 24 + crouchUp + (arms === 'offer' ? 11 : 12);
+      if (lt >= 1.7) { const u = ease(seg(lt, 1.7, 2.1)); hx = lerp(hx, VIT.x + 7.5, u); hy = lerp(hy, VIT.y + 2, u); }
+      g.heldDisc = [hx, hy];
+    }
+    g.vit.disc = g.disc === 'platter' ? 1 : 0;
+    if (lt >= 2.2) {   // close na vitrola
+      g.cam = { x: 104, y: 96, z: 3 }; g.who.x = 96; g.who.arms = 'down'; g.who.pose = 'stand';   // ela dá um passo para trás
+      const sp = lt - 2.2; g.vit.ang = 3.6 * (sp < .6 ? sp * sp / 1.2 : sp - .3);   // acelera até ~33 rpm
+      g.vit.arm = ease(seg(lt, 2.8, 3.6)); g.vit.drop = lt >= 3.9;
+    }
+    if (lt >= 4.6) {   // volta: ela de frente, esperando a música
+      g.cam = follow(96, 27); g.who = { kind: 'fig', P: { v: 'F', x: 96, dy: 0 } }; g.vit.arm = 1; g.vit.drop = true;
+      g.vit.ang = lt * 3.6;
+    }
+    return g;
+  }
+  // playWait / dance / fade
+  g.disc = 'platter'; g.vit = { disc: 1, ang: lt * 3.6, arm: 1, drop: true };
+  if (st === 'playWait') {
+    const P = { v: 'F', x: 96, dy: 0 };
+    if (lt % 2.6 < 1.3) P.ra = 'hip';
+    if (lt % 3.4 < .13) P.eyes = 'closed';
+    g.who = { kind: 'fig', P }; g.cam = follow(96, 27);
+    return g;
+  }
+  const dt = s2.danceT, P = dancePose(dt);
+  g.who = { kind: 'fig', P }; g.light = 'dance'; g.danceT = dt;
+  g.cam = { x: clamp(P.x - 27 + Math.sin(dt * .7) * 2, 0, RM_W - 54), y: 96, z: 2 };
+  g.vit.ang = dt * 3.6;
+  if (st === 'fade') g.fade = seg(s2.lt, 0, 4.2);
+  return g;
+}
+function drawRoom(st, lt) {
+  const g = roomState(st, lt);
+  cam = g.cam; blitSet(SET_ROOM2);
+  drawStringLights(lt, false);
+  drawDoorLeaf(g.door);
+  drawSleeve(g.disc === 'sleeve');
+  drawVitrola(g.vit);
+  if (g.bagOnBed) { fpx(48, 132, 7, 5, '#8a5440'); fpx(48, 132, 7, 1, '#a8694f'); fpx(51, 134, 1, 1, '#d8b45a'); fpx(46, 135, 2, 1, '#8a5440'); }
+  if (g.bagFly) { fpx(Math.round(g.bagFly[0]), Math.round(g.bagFly[1]), 5, 4, '#8a5440'); }
+  const w = g.who;
+  if (w && w.kind === 'side') drawPerson('gabiW', w.x, w.y, { pose: w.pose || (w.walking ? 'walk' : 'stand'), step: w.step, arms: w.arms, noBag: w.noBag });
+  if (w && w.kind === 'fig') drawFig('gabiW', w.P.x, RM_Y, w.P);
+  if (g.heldDisc) drawDiscHeld(g.heldDisc[0], g.heldDisc[1]);
+  // luz
+  const [lx, ly] = wf(83, 132), z = cam.z;
+  if (g.light === 'dance') {
+    const px = w && w.P ? w.P.x : 96, [sx, sy] = wf(px, RM_Y - 12);
+    lightPass('#6f6390', [lRadial(sx, sy, 34 * z, .95, '#ffe6f1', .08), lRadial(lx, ly, 22 * z, .8, '#ffd9a6', .1)]);
+  } else {
+    const L = [lRadial(lx, ly, 30 * z, .95, '#ffdcaa', .1)];
+    if (g.door > .05) { const [dx, dy] = wf(17, 135); L.push(lRadial(dx, dy, 22 * z, .8 * g.door, '#ffe2b4', .06)); }
+    const [, ty] = wf(0, 92); L.push(lRect(0, ty, FW, 22 * z, .45));
+    lightPass('#c6b7d4', L);
+  }
+  drawStringLights(lt, true);
+  if (g.danceT != null) {   // chão que acende sob os passos (lembrança do clipe)
+    const b = g.danceT / BEAT;
+    fx.globalCompositeOperation = 'lighter';
+    for (let k = Math.floor(b) - 2; k <= Math.floor(b); k++) {
+      if (k < 0) continue;
+      const Q = dancePose(k * BEAT + .01), a = .38 * (1 - (b - k) / 3);
+      if (a <= 0) continue;
+      const tx = Q.x + (k % 2 ? 3 : -3);
+      fpx(Math.round(tx) - 3, RM_Y, 6, 2, k % 2 ? `rgba(255,150,205,${a.toFixed(3)})` : `rgba(140,210,255,${a.toFixed(3)})`);
+    }
+    fx.globalCompositeOperation = 'source-over';
+  }
+  if (g.fade > 0) { fx.fillStyle = `rgba(0,0,0,${Math.min(1, g.fade).toFixed(3)})`; fx.fillRect(0, 0, FW, FH); }
+}
+
+/* ---------- sons da cena 2 ---------- */
+const s2snd = { out: null, nb: null, amb: null, ambSrc: null, ambG: null, crk: null, crkSrc: null, crkG: null, groove: null, ready: null };
+function makeCrackle(ac) {   // chiado de vinil (4 s, em loop)
+  const sr = ac.sampleRate, n = sr * 4, b = ac.createBuffer(1, n, sr), d = b.getChannelData(0);
+  let lp = 0, clickE = 0;
+  for (let i = 0; i < n; i++) {
+    lp += .08 * ((Math.random() * 2 - 1) - lp);
+    if (Math.random() < 7 / sr) clickE = .25 + Math.random() * .5;
+    d[i] = lp * .05 + (Math.random() * 2 - 1) * clickE; clickE *= .9;
+  }
+  return b;
+}
+function makeGroove(ac) {   // batida original anos 80 (plano B se o YouTube não abrir) — não é Billie Jean
+  const sr = 32000, LEN = 66, N = LEN * sr, L = new Float32Array(N), Rr = new Float32Array(N);
+  const s16 = BEAT / 4, bars = Math.ceil(LEN / (BEAT * 4));
+  const mtof = m => 440 * Math.pow(2, (m - 69) / 12);
+  const put = (i, v, pan = 0) => { if (i >= 0 && i < N) { L[i] += v * (1 - Math.max(0, pan)); Rr[i] += v * (1 + Math.min(0, pan)); } };
+  const kick = (t, v) => { const i0 = Math.round(t * sr); let ph = 0; for (let i = 0; i < .3 * sr; i++) { const tt = i / sr; ph += 6.2832 * (48 + 120 * Math.exp(-tt * 32)) / sr; put(i0 + i, Math.sin(ph) * Math.exp(-tt * 9) * v); } };
+  const snare = (t, v) => { const i0 = Math.round(t * sr); let pr = 0; for (let i = 0; i < .22 * sr; i++) { const tt = i / sr, nz = Math.random() * 2 - 1, hp = nz - pr; pr = nz; put(i0 + i, (hp * .45 * Math.exp(-tt * 16) + Math.sin(6.2832 * 185 * tt) * .5 * Math.exp(-tt * 30)) * v); } };
+  const hat = (t, v, open, pan) => { const i0 = Math.round(t * sr), len = (open ? .18 : .04) * sr; let p1 = 0, p2 = 0; for (let i = 0; i < len; i++) { const tt = i / sr, nz = Math.random() * 2 - 1, h1 = nz - p1; p1 = nz; const h2 = h1 - p2; p2 = h1; put(i0 + i, h2 * .18 * v * Math.exp(-tt * (open ? 14 : 70)), pan); } };
+  const bass = (t, m, dur, v) => { const i0 = Math.round(t * sr), f = mtof(m); let ph = 0, y = 0; for (let i = 0; i < dur * sr; i++) { const tt = i / sr; ph = (ph + f / sr) % 1; const saw = ph * 2 - 1, cut = .02 + .22 * Math.exp(-tt * 18); y += cut * (saw - y); const env = Math.min(1, tt * 400) * Math.exp(-tt * 3) * (tt > dur - .02 ? (dur - tt) / .02 : 1); put(i0 + i, y * env * v); } };
+  const stab = (t, ms, v, pan) => { const i0 = Math.round(t * sr); ms.forEach((m, k) => { const f = mtof(m) * (1 + (k % 2 ? .003 : -.003)); let ph = Math.random(), y = 0; for (let i = 0; i < .16 * sr; i++) { const tt = i / sr; ph = (ph + f / sr) % 1; y += .12 * ((ph * 2 - 1) - y); put(i0 + i, y * v * Math.exp(-tt * 14) * Math.min(1, tt * 300), pan); } }); };
+  const pad = (t, ms, dur, v) => { const i0 = Math.round(t * sr); ms.forEach((m, k) => { const f = mtof(m); let ph = Math.random(); for (let i = 0; i < dur * sr; i++) { const tt = i / sr; ph = (ph + f / sr) % 1; const tri = 1 - 4 * Math.abs(ph - .5); const env = Math.min(1, tt / .4) * Math.min(1, (dur - tt) / .4); put(i0 + i, tri * v * env, k % 2 ? .5 : -.5); } }); };
+  const bell = (t, m, v) => { const i0 = Math.round(t * sr), f = mtof(m); for (let i = 0; i < .5 * sr; i++) { const tt = i / sr; put(i0 + i, (Math.sin(6.2832 * f * tt) + .3 * Math.sin(6.2832 * f * 3.01 * tt) * Math.exp(-tt * 12)) * v * Math.exp(-tt * 6), .3); } };
+  const CH = [[38, [62, 65, 69, 72]], [38, [62, 65, 69, 74]], [34, [58, 62, 65, 69]], [36, [60, 64, 67, 72]]];   // Dm7 Dm9 Bbmaj7 C
+  const BASS = [[0, 0], [2, 12], [3, 0], [6, 7], [8, 0], [10, 10], [11, 12], [13, 7], [14, 5]];
+  for (let bar = 0; bar < bars; bar++) {
+    const t0 = bar * 16 * s16, [root, chord] = CH[bar % 4], alt = bar % 2;
+    (alt ? [0, 6, 8, 13, 14] : [0, 6, 8, 11]).forEach(s => kick(t0 + s * s16, .9));
+    [4, 12].forEach(s => snare(t0 + s * s16, .55)); if (alt) snare(t0 + 15 * s16, .15);
+    for (let s = 0; s < 16; s++) hat(t0 + s * s16, s % 4 === 2 ? .9 : s % 2 ? .45 : .6, alt && s === 14, s % 2 ? .3 : -.3);
+    BASS.forEach(([s, iv]) => bass(t0 + s * s16, root + iv, s16 * (s === 0 || s === 8 ? 1.6 : .9), .32));
+    if (bar >= 2) [2, 7, 10].forEach((s, k) => stab(t0 + s * s16, chord, .045, k % 2 ? .4 : -.4));
+    if (bar >= 8) pad(t0, chord.map(m => m - 12), 16 * s16, .03);
+    if (bar >= 16) [0, 3, 6, 10].forEach((s, k) => bell(t0 + s * s16, chord[k % 4] + 12, .05));
+  }
+  let pk = 0; for (let i = 0; i < N; i++) pk = Math.max(pk, Math.abs(L[i]), Math.abs(Rr[i]));
+  const g = .5 / (pk || 1), b = ac.createBuffer(2, N, sr);
+  for (let i = 0; i < N; i++) { const f = i / sr > 61 ? Math.max(0, 1 - (i / sr - 61) / 4) : 1; L[i] *= g * f; Rr[i] *= g * f; }
+  b.getChannelData(0).set(L); b.getChannelData(1).set(Rr);
+  return b;
+}
+function renderStreetAmb() {   // vento, passarinhos de fim de tarde e o barulho da cidade ao longe (loop sem emenda)
+  return new Promise((res, rej) => {
+    const sr = 22050, LEN = 30, X = 3, oc = new OAC(2, LEN * sr, sr);
+    const g = oc.createGain(); g.gain.value = 1; g.connect(oc.destination);
+    buildAmbience(oc, g, 'wb', { gust: .35 }).schedule(LEN);
+    const nb = oc.createBuffer(1, sr * 2, sr), d = nb.getChannelData(0); let br = 0;
+    for (let i = 0; i < d.length; i++) { br = (br + .02 * (Math.random() * 2 - 1)) * .998; d[i] = br * 3; }
+    const city = oc.createBufferSource(); city.buffer = nb; city.loop = true;
+    const lp = oc.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 220;
+    const cg = oc.createGain(); cg.gain.value = .22; city.connect(lp).connect(cg).connect(oc.destination); city.start(0);
+    [[5, -1, 1], [17, 1, -1], [25, -1, 1]].forEach(([t, p0, p1]) => {   // carros passando
+      const s = oc.createBufferSource(); s.buffer = nb; s.loop = true;
+      const bp = oc.createBiquadFilter(); bp.type = 'lowpass'; bp.frequency.setValueAtTime(300, t); bp.frequency.linearRampToValueAtTime(700, t + 2); bp.frequency.linearRampToValueAtTime(250, t + 4);
+      const cg2 = oc.createGain(); cg2.gain.setValueAtTime(0, t); cg2.gain.linearRampToValueAtTime(.35, t + 2); cg2.gain.linearRampToValueAtTime(0, t + 4);
+      const pn = oc.createStereoPanner ? oc.createStereoPanner() : oc.createGain();
+      if (pn.pan) { pn.pan.setValueAtTime(p0 * .8, t); pn.pan.linearRampToValueAtTime(p1 * .8, t + 4); }
+      s.connect(bp).connect(cg2).connect(pn).connect(oc.destination); s.start(t); s.stop(t + 4.2);
+    });
+    let done = false;
+    const fin = buf => {
+      if (done) return; done = true;
+      const n = buf.length - X * sr, out = audioCtx.createBuffer(2, n, sr);
+      for (let ch = 0; ch < 2; ch++) {
+        const a = buf.getChannelData(ch), o = out.getChannelData(ch);
+        for (let i = 0; i < n; i++) {
+          if (i < X * sr) { const u = i / (X * sr); o[i] = a[i] * Math.sin(u * Math.PI / 2) + a[i + n] * Math.cos(u * Math.PI / 2); }
+          else o[i] = a[i];
+        }
+      }
+      res(out);
+    };
+    oc.oncomplete = e => fin(e.renderedBuffer);
+    const pr = oc.startRendering(); if (pr && pr.then) pr.then(fin, rej);
+  });
+}
+function s2Prepare() {
+  if (s2snd.ready) return s2snd.ready;
+  s2snd.ready = (async () => {
+    try {
+      ensureAudio(); if (!audioCtx) return;
+      const ac = audioCtx;
+      s2snd.out = ac.createGain(); s2snd.out.gain.value = .9; s2snd.out.connect(ac.destination);
+      const nb = ac.createBuffer(1, ac.sampleRate, ac.sampleRate), d = nb.getChannelData(0);
+      for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+      s2snd.nb = nb; s2snd.crk = makeCrackle(ac);
+      if (OAC) { try { s2snd.amb = await renderStreetAmb(); } catch (e) { console.warn('rua sem ambiente:', e); } }
+      await wait(30);
+      try { s2snd.groove = makeGroove(ac); } catch (e) { console.warn('sem batida:', e); }
+    } catch (e) { console.warn('cena 2 sem som:', e); }
+  })();
+  return s2snd.ready;
+}
+const sR = (a, b) => a + Math.random() * (b - a);
+function sN(dur, type, f, q, vol, att = .004, delay = 0, f1) {
+  if (!s2snd.out || !s2snd.nb) return;
+  const ac = audioCtx, t = ac.currentTime + delay, s = ac.createBufferSource(); s.buffer = s2snd.nb; s.loop = true;
+  const fl = ac.createBiquadFilter(); fl.type = type; fl.frequency.setValueAtTime(f, t); fl.Q.value = q;
+  if (f1) fl.frequency.exponentialRampToValueAtTime(f1, t + dur);
+  const g = ac.createGain(); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + att); g.gain.setTargetAtTime(0, t + Math.max(att, dur * .5), dur * .25);
+  s.connect(fl).connect(g).connect(s2snd.out); s.start(t, Math.random() * .5); s.stop(t + dur + .4);
+}
+function sT(f0, f1, dur, vol, type = 'sine', delay = 0) {
+  if (!s2snd.out) return;
+  const ac = audioCtx, t = ac.currentTime + delay, o = ac.createOscillator(), g = ac.createGain(); o.type = type;
+  o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f1, t + dur);
+  g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + .004); g.gain.setTargetAtTime(0, t + .01, dur / 4);
+  o.connect(g).connect(s2snd.out); o.start(t); o.stop(t + dur + .3);
+}
+const SFX = {
+  step(v = 1, wood) { sN(.06, 'bandpass', (wood ? 700 : 1150) * sR(.85, 1.15), 1.3, .09 * v); sT(wood ? 110 : 140, 60, .07, .05 * v); },
+  creak(dur = .6, f = 180) {
+    if (!s2snd.out) return;
+    const ac = audioCtx, t = ac.currentTime, o = ac.createOscillator(), am = ac.createOscillator(), amg = ac.createGain(), g = ac.createGain(), fl = ac.createBiquadFilter();
+    fl.type = 'bandpass'; fl.frequency.value = 1100; fl.Q.value = 3;
+    o.type = 'sawtooth'; o.frequency.setValueAtTime(f, t); o.frequency.linearRampToValueAtTime(f * 1.45, t + dur);
+    am.frequency.value = 31; amg.gain.value = .02; am.connect(amg); amg.connect(g.gain);
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.04, t + .08); g.gain.setValueAtTime(.04, t + dur - .12); g.gain.linearRampToValueAtTime(0, t + dur);
+    o.connect(fl).connect(g).connect(s2snd.out); o.start(t); o.stop(t + dur + .05); am.start(t); am.stop(t + dur + .05);
+  },
+  clank() { [420, 980, 1530, 2210].forEach((f, i) => sT(f, f * .99, .5 - i * .08, .05 / (1 + i * .5))); sN(.05, 'highpass', 2200, .7, .06, .002); sT(120, 60, .12, .08); },
+  click() { sT(2600, 2200, .02, .03, 'square'); sN(.02, 'highpass', 3000, .7, .03, .001); },
+  bag() { sN(.14, 'lowpass', 600, .7, .12, .004); sT(90, 50, .1, .05); },
+  paper() { sN(.35, 'bandpass', 2400, .8, .05, .05, 0, 4200); },
+  thud() { sT(150, 70, .12, .07); sN(.05, 'lowpass', 900, .7, .05, .002); },
+  needle() { sN(.012, 'highpass', 2500, .7, .1, .001); sT(900, 300, .03, .02); },
+};
+function s2AmbStart() {
+  if (!s2snd.amb || s2snd.ambSrc) return;
+  const ac = audioCtx, s = ac.createBufferSource(), g = ac.createGain();
+  s.buffer = s2snd.amb; s.loop = true; g.gain.setValueAtTime(0, ac.currentTime); g.gain.linearRampToValueAtTime(.6, ac.currentTime + 2.5);
+  s.connect(g).connect(s2snd.out); s.start(); s2snd.ambSrc = s; s2snd.ambG = g;
+}
+function s2AmbStop(sec = 2) {
+  if (!s2snd.ambSrc) return;
+  const t = audioCtx.currentTime, g = s2snd.ambG.gain; g.cancelScheduledValues(t); g.setValueAtTime(g.value, t); g.linearRampToValueAtTime(0, t + sec);
+  s2snd.ambSrc.stop(t + sec + .1); s2snd.ambSrc = null;
+}
+function s2Crackle(on, vol = .5, sec = .3) {
+  if (!s2snd.out || !s2snd.crk) return;
+  const t = audioCtx.currentTime;
+  if (on && !s2snd.crkSrc) {
+    const s = audioCtx.createBufferSource(), g = audioCtx.createGain(); s.buffer = s2snd.crk; s.loop = true;
+    g.gain.setValueAtTime(0, t); s.connect(g).connect(s2snd.out); s.start(); s2snd.crkSrc = s; s2snd.crkG = g;
+  }
+  if (!s2snd.crkG) return;
+  const g = s2snd.crkG.gain; g.cancelScheduledValues(t); g.setValueAtTime(g.value, t); g.linearRampToValueAtTime(on ? vol : 0, t + sec);
+  if (!on) { s2snd.crkSrc.stop(t + sec + .1); s2snd.crkSrc = null; s2snd.crkG = null; }
+}
+
+/* ---------- música: vídeo oficial no YouTube (ou batida própria, se ele não abrir) ---------- */
+const YT_ID = 'Zi_XLOBDo_Y';   // "Michael Jackson - Billie Jean (Official Video)"
+const music = { kind: null, state: 'idle', player: null, ytReady: false, ytFailed: false, playing: false, src: null, gain: null, t0: 0, vt0: null };
+function loadYT() {
+  if (music.loading) return music.loading;
+  music.loading = new Promise(res => {
+    if (window.YT && window.YT.Player) return res(true);
+    const prev = window.onYouTubeIframeAPIReady;
+    window.onYouTubeIframeAPIReady = () => { try { prev && prev(); } catch (_) {} res(true); };
+    const sc = document.createElement('script'); sc.src = 'https://www.youtube.com/iframe_api'; sc.async = true;
+    sc.onerror = () => res(false);
+    document.head.appendChild(sc);
+    setTimeout(() => res(!!(window.YT && window.YT.Player)), 10000);
+  }).then(ok => ok ? new Promise(res => {
+    let done = false; const fin = v => { if (!done) { done = true; res(v); } };
+    try {
+      music.player = new YT.Player('s2ytp', {
+        host: 'https://www.youtube-nocookie.com', videoId: YT_ID, width: '100%', height: '100%',
+        playerVars: { playsinline: 1, rel: 0, modestbranding: 1, fs: 0, iv_load_policy: 3, controls: 1, disablekb: 1 },
+        events: {
+          onReady: () => fin(true),
+          onError: () => { fin(false); ytFail(); },
+          onStateChange: e => ytState(e.data),
+        },
+      });
+    } catch (e) { fin(false); }
+    setTimeout(() => fin(false), 10000);
+  }) : false).then(ok => { music.ytReady = !!ok; if (!ok) music.ytFailed = true; return ok; });
+  return music.loading;
+}
+function ytFail() {
+  music.ytFailed = true; music.ytReady = false;
+  if (music.kind === 'yt' && !music.started) { music.kind = 'own'; s2UI(true); }
+}
+function ytState(code) {
+  if (code === 1) {   // tocando
+    music.playing = true;
+    if (!music.started && music.kind === 'yt' && s2.st === 'playWait') { music.started = true; s2Crackle(false, 0, 1.2); s2Set('dance'); }
+  } else if (code === 2 || code === 3 || code === 0) music.playing = false;
+}
+function ytTime() { try { return music.player.getCurrentTime() || 0; } catch (_) { return 0; } }
+function startOwnMusic() {
+  ensureAudio();
+  if (music.started) return;
+  music.started = true; music.kind = 'own';
+  s2Crackle(true, .12, 1);
+  if (s2snd.groove && audioCtx) {
+    const s = audioCtx.createBufferSource(), g = audioCtx.createGain(); s.buffer = s2snd.groove;
+    g.gain.value = .9; s.connect(g).connect(s2snd.out || audioCtx.destination);
+    const at = audioCtx.currentTime + .08; s.start(at);
+    music.src = s; music.gain = g; music.t0 = at;
+  } else music.t0 = null;
+  music.playing = true;
+  s2Set('dance');
+}
+function musicFadeOut(sec) {
+  if (music.kind === 'own' && music.gain) {
+    const t = audioCtx.currentTime, g = music.gain.gain; g.cancelScheduledValues(t); g.setValueAtTime(g.value, t); g.linearRampToValueAtTime(0, t + sec);
+    try { music.src.stop(t + sec + .1); } catch (_) {}
+  }
+  if (music.kind === 'yt' && music.player) {
+    let v = 100; const step = 100 / (sec * 10);
+    const iv = setInterval(() => {
+      v -= step;
+      try { if (v <= 0) { music.player.pauseVideo(); clearInterval(iv); } else music.player.setVolume(Math.max(0, v)); } catch (_) { clearInterval(iv); }
+    }, 100);
+  }
+  s2Crackle(false, 0, sec);
+}
+
+/* ---------- controle da cena 2 ---------- */
+const s2 = { st: 'off', t0: 0, lt: 0, danceT: 0, lastNow: 0, step: -1, cues: new Set(), hintSeen: false };
+const $id = id => document.getElementById(id);
+const s2NextB = $id('s2next'), s2ActB = $id('s2act'), s2Card = $id('s2yt'), s2Own = $id('s2own'), s2HintEl = $id('s2hint'), s2CardHint = $id('s2cardhint');
+function s2Set(st) { s2.st = st; s2.t0 = performance.now() / 1000; s2.lt = 0; s2.step = -1; s2.cues = new Set(); if (st === 'dance') { s2.danceT = 0; s2.lastNow = performance.now() / 1000; } s2UI(true); }
+const showEl = (el, on) => { if (el.classList.contains('show') !== on) el.classList.toggle('show', on); };
+let s2HintTxt = '';
+function s2UI() {
+  const st = s2.st, lt = s2.lt;
+  showEl(s2NextB, (st === 'street' && lt > ST_STOP + 1.4) || (st === 'room' && lt > 5.2));
+  showEl(s2ActB, st === 'rec0');
+  const waiting = st === 'playWait';
+  if (waiting && !music.kind) music.kind = music.ytReady ? 'yt' : (music.ytFailed || lt > 14) ? 'own' : null;
+  showEl(s2Card, music.kind === 'yt' && (waiting || st === 'dance' || (st === 'fade' && lt < 4)));
+  showEl(s2Own, music.kind === 'own' && waiting);
+  let h = '';
+  if (s2NextB.classList.contains('show') && !s2.hintSeen) h = 'toque na seta para continuar';
+  if (waiting && !music.kind) h = 'carregando a música...';
+  if (h !== s2HintTxt) { s2HintTxt = h; s2HintEl.textContent = h; showEl(s2HintEl, !!h); }
+  s2CardHint.textContent = music.started ? '♪ tocando na vitrola' : 'aperte o ▶ do vídeo para tocar';
+}
+const S2_SUBS = {   // [início, fim, quem, fala]
+  street: [[ST_STOP + .3, ST_STOP + 4.3, 'gabi', 'Ufa... que dia!']],
+  room: [[4.5, 8.6, 'gabi', 'Hmm... que tal uma musiquinha?']],
+  playWait: [[5.1, 8.2, 'gabi', 'Agora sim!']],
+};
+let s2LastSub = '';
+function s2Subs() {
+  const L = S2_SUBS[s2.st] || [], s = L.find(q => s2.lt >= q[0] && s2.lt < q[1]);
+  const key = s ? s2.st + s[0] : '';
+  if (key === s2LastSub) return;
+  s2LastSub = key;
+  if (!s) { fSub.classList.remove('show'); return; }
+  fSub.className = 'fsub show ' + s[2]; fSub.innerHTML = `<b>${PEOPLE[s[2]].name}:</b> ${s[3]}`;
+}
+function s2Draw() {
+  fx.imageSmoothingEnabled = false; fx.globalCompositeOperation = 'source-over';
+  fx.fillStyle = '#000'; fx.fillRect(0, 0, FW, FH);
+  const st = s2.st, lt = s2.lt;
+  if (st === 'street' || st === 'street2') drawStreet(st, lt);
+  else if (st === 'rec0') drawRoom('room2', 3.4 + lt);
+  else if (st !== 'off' && st !== 'end' && st !== 'black') drawRoom(st, lt);
+  filmOut.imageSmoothingEnabled = false;
+  filmOut.drawImage(fb, 0, 0, filmCv.width, filmCv.height);
+  fTitle.style.opacity = st === 'street' && lt > .8 && lt < 3.2 ? 1 : 0;
+}
+function s2Cue(t, fn) { if (s2.lt >= t && !s2.cues.has(t)) { s2.cues.add(t); if (s2.lt - t < .5) try { fn(); } catch (_) {} } }
+function s2Sounds() {
+  const st = s2.st, lt = s2.lt;
+  // passos
+  let stepIdx = -1, wood = false;
+  if (st === 'street' && lt < ST_STOP) stepIdx = Math.floor(lt * 4);
+  if (st === 'street2' && (lt < ST2_WALK || (lt >= 9 && lt < 10))) stepIdx = Math.floor(lt * 4);
+  if (st === 'room' && lt >= 1.5 && lt < 4.3) { stepIdx = Math.floor(lt * 4); wood = true; }
+  if (st === 'room2' && lt < 3.4) { stepIdx = Math.floor(lt * 4); wood = true; }
+  if (st === 'rec' && lt >= .9 && lt < 1.5) { stepIdx = Math.floor(lt * 4); wood = true; }
+  if (stepIdx >= 0 && stepIdx !== s2.step) { s2.step = stepIdx; SFX.step(st === 'street2' && lt > 9 ? .7 : 1, wood); }
+  if (st === 'street') { s2Cue(0, s2AmbStart); s2Cue(1.5, s2AmbStart); s2Cue(3, s2AmbStart); }
+  if (st === 'street2') {
+    s2Cue(8.4, () => SFX.creak(.6, 170)); s2Cue(10.5, SFX.clank); s2Cue(12.6, SFX.click); s2Cue(13, () => s2AmbStop(2.3));
+  }
+  if (st === 'room') { s2Cue(.5, () => SFX.creak(.5, 240)); s2Cue(3.0, SFX.bag); s2Cue(4.6, () => SFX.creak(.35, 260)); }
+  if (st === 'rec') {
+    s2Cue(.3, SFX.paper); s2Cue(2.1, SFX.thud); s2Cue(3.6, SFX.needle);
+    s2Cue(3.65, () => s2Crackle(true, .45, .4)); s2Cue(1.0, () => { if (!music.loading) loadYT(); });
+  }
+}
+function s2Tick() {
+  if (s2.st === 'off' || s2.st === 'end') return;
+  const now = performance.now() / 1000;
+  s2.lt = now - s2.t0;
+  // relógio da dança: só anda com a música tocando
+  if (s2.st === 'dance' || s2.st === 'fade') {
+    const d = Math.min(.1, now - s2.lastNow);
+    if (music.kind === 'own') s2.danceT = music.t0 != null ? Math.max(0, audioCtx.currentTime - music.t0) : s2.danceT + d;
+    else if (music.playing || s2.st === 'fade') {
+      s2.danceT += d;
+      if (music.vt0 == null && ytTime() > 0) music.vt0 = ytTime() - s2.danceT;
+      if (music.vt0 != null) { const vt = ytTime() - music.vt0; if (Math.abs(vt - s2.danceT) > .3) s2.danceT = Math.max(0, vt); }
+    }
+    if (s2.st === 'dance' && s2.danceT >= DANCE_LEN) { s2Set('fade'); musicFadeOut(4); }
+  }
+  s2.lastNow = now;
+  // passagens automáticas
+  if (s2.st === 'street2' && s2.lt >= 15.4) s2Set('room');
+  else if (s2.st === 'room2' && s2.lt >= 3.7) s2Set('rec0');
+  else if (s2.st === 'rec' && s2.lt >= 4.8) { s2Set('playWait'); s2.lt = 4.8; s2.t0 -= 4.8; }
+  else if (s2.st === 'fade' && s2.lt >= 4.6) { s2.st = 'end'; s2End(); }
+  s2Sounds(); s2Subs(); s2UI(); s2Draw();
+  if (s2.st !== 'end') requestAnimationFrame(s2Tick);
+}
+function s2End() {
+  fSub.classList.remove('show'); showEl(s2Card, false); showEl(s2Own, false);
+  fx.fillStyle = '#000'; fx.fillRect(0, 0, FW, FH); filmOut.fillStyle = '#000'; filmOut.fillRect(0, 0, filmCv.width, filmCv.height);
   fEnd.classList.add('show');
+}
+s2NextB.addEventListener('click', () => {
+  if (!s2NextB.classList.contains('show')) return;
+  s2.hintSeen = true; showEl(s2NextB, false); ensureAudio();
+  if (s2.st === 'street') s2Set('street2'); else if (s2.st === 'room') s2Set('room2');
+});
+s2ActB.addEventListener('click', () => { if (s2.st === 'rec0') { ensureAudio(); showEl(s2ActB, false); s2Set('rec'); } });
+$id('s2ownbtn').addEventListener('click', () => { if (s2.st === 'playWait') startOwnMusic(); });
+document.addEventListener('keydown', e => {
+  if (e.key === 'ArrowRight' && s2NextB.classList.contains('show')) s2NextB.click();
+  if ((e.key === 'Enter' || e.key === ' ') && s2ActB.classList.contains('show')) { e.preventDefault(); s2ActB.click(); }
+});
+window.addEventListener('resize', () => { if (s2.st !== 'off') filmResize(); });
+
+/* começa a cena 2: tela preta por alguns segundos (prepara os sons), depois a rua */
+async function startScene2(delay = 5, at = 'street') {
+  fSub.classList.remove('show'); fBub.classList.remove('show'); fTitle.style.opacity = 0;
+  filmResize(); filmEl.classList.remove('hidden');
+  s2.st = 'black'; fTitle.textContent = 'De volta para casa...';
+  fx.fillStyle = '#000'; fx.fillRect(0, 0, FW, FH); filmOut.drawImage(fb, 0, 0, filmCv.width, filmCv.height);
+  const t0 = performance.now();
+  s2Prepare();
+  await Promise.race([s2snd.ready, wait((delay + 8) * 1000)]);
+  loadYT();
+  const left = delay * 1000 - (performance.now() - t0);
+  if (left > 0) await wait(left);
+  s2Set(at);
+  if (at === 'playWait') { s2.t0 -= 4.8; }
+  requestAnimationFrame(s2Tick);
 }
 
 /* testes: ?filme (vai direto para a cena) ou ?filme=40 (começa aos 40 s) */
@@ -3569,7 +4477,17 @@ if (FILM_PARAM) {
   prepareFilm();
   startFilm(+(FILM_PARAM[1] || 0), FILM_PARAM[1] ? 0 : 1);
 }
+/* testes da cena 2: ?cena2 (rua), ?cena2=quarto, ?cena2=disco, ?cena2=danca */
+const S2_PARAM = /[?&]cena2(?:=(\w+))?/.exec(location.search);
+if (S2_PARAM && !FILM_PARAM) {
+  started = true; hideBall(); stopAmbience();
+  document.getElementById('intro').classList.add('hidden');
+  const at = { quarto: 'room', disco: 'room2', danca: 'playWait' }[S2_PARAM[1]] || 'street';
+  startScene2(1, at);
+}
 if (/[?&]teste\b/.test(location.search)) {
+  window.__s2Music = k => { music.kind = k; music.ytFailed = k !== 'yt'; s2UI(); };
+  window.__s2Draw = (st, lt, danceT = 0) => { filmResize(); filmEl.classList.remove('hidden'); s2.st = st; s2.lt = lt; s2.danceT = danceT; s2Draw(); return fb.toDataURL(); };
   window.__filmDraw = t => { filmResize(); filmEl.classList.remove('hidden'); film.playing = false; drawFilm(t); return fb.toDataURL(); };
   window.__filmAudio = async () => {
     const b = await prepareFilm(); if (!b) return null;
