@@ -215,7 +215,7 @@
     <button class="s2next" id="s2next" type="button" aria-label="Continuar"><svg viewBox="0 0 24 24" width="30" height="30" aria-hidden="true"><path d="M5 12h13M12.5 6l6 6-6 6" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
     <p class="s2hint" id="s2hint"></p>
     <button class="s2act" id="s2act" type="button"><i></i>Pegar o disco</button>
-    <div class="s2yt s2own" id="s2own"><button id="s2ownbtn" type="button" aria-label="Tocar a música">▶</button><p id="s2mt">Billie Jean</p><small id="s2mn">Michael Jackson</small><em>aperte o ▶ para tocar</em></div>
+    <div class="s2yt s2own" id="s2own"><button id="s2ownbtn" type="button" aria-label="Tocar a música">▶</button><p id="s2mt">Uma surpresa...</p><small id="s2mn">aumente o volume 🔊</small><em>aperte o ▶ para tocar</em></div>
   </div>
   <div class="fend" id="fend">
     <p>Continua...</p>
@@ -3656,6 +3656,9 @@ const FIG_ARM = {   // braço do lado esquerdo da tela: [lx, ly, w, h, J=jaqueta
   low:  [[1, 12, 2, 2, 'J'], [0, 14, 2, 2, 'J'], [-1, 16, 2, 1, 'J'], [-2, 17, 2, 1, 'S']],
   in:   [[1, 12, 2, 3, 'J'], [2, 15, 2, 1, 'J'], [4, 14, 2, 1, 'S']],
   snap: [[0, 12, 2, 3, 'J'], [-1, 10, 2, 2, 'J'], [-1, 9, 2, 1, 'S']],
+  side: [[1, 12, 2, 2, 'J'], [0, 14, 2, 1, 'J'], [-2, 15, 3, 1, 'J'], [-4, 14, 2, 2, 'S']],   // braço estendido ao lado, na cintura
+  belt: [[1, 12, 2, 4, 'J'], [2, 16, 2, 1, 'J'], [3, 17, 2, 1, 'S']],                        // mão no cinto
+  chest: [[1, 12, 2, 2, 'J'], [2, 14, 2, 1, 'J'], [4, 13, 2, 2, 'S']],                       // mãos juntas no peito
 };
 function drawFig(key, x, y, o = {}) {
   if (o.v === 'R' || o.v === 'L') return drawFigSide(key, x, y, o);
@@ -3672,6 +3675,7 @@ function drawFig(key, x, y, o = {}) {
     if (st === 'out') { r(2, h0, 2, 1, c); r(1, h0 + 1, 2, 1, c); r(0, h0 + 2, 2, 1, c); r(-1, h0 + 3, 2, 1, c); r(-3, h0 + 2, 2, 2, p.feet); return; }
     if (st === 'toe') { r(3, h0, 2, fy - 1 - h0, c); r(3, fy - 1, 2, 2, p.feet); return; }
     if (st === 'bend') { r(3, h0, 2, 1, c); r(4, h0 + 1, 2, Math.max(1, fy - h0 - 2), c); r(3, fy - 1, 2, 1, c); r(2, fy, 3, 1, p.feet); return; }
+    if (st === 'wide') { const n = fy - h0; for (let k = 0; k < n; k++) r(3 - Math.round(2 * k / Math.max(1, n - 1)), h0 + k, 2, 1, c); r(0, fy, 3, 1, p.feet); return; }
     if (st === 'lift') { r(3, h0, 2, fy - h0 - 1, c); r(2, fy - 1, 3, 1, p.feet); return; }
     r(3, h0, 2, fy - h0, c); r(2, fy, 3, 1, p.feet);
   };
@@ -3703,16 +3707,16 @@ function drawFigSide(key, x, y, o) {
   const feet = o.feet || [{ dx: -1 }, { dx: 1 }];
   feet.forEach((f, i) => {
     const c = i ? p.legsHi : p.legs, fxw = x + dir * f.dx, hx = x - 1 + (i ? 0 : -dir * .5);
-    const n = fy - h0;
+    const up = f.up || 0, ffy = fy - up, n = ffy - h0;   // up: pé levantado (joelho para cima)
     for (let r = 0; r < n; r++) {
       const u = n > 1 ? r / (n - 1) : 0;
       let cx = lerp(hx, fxw - 1, u);
-      if (f.toe && r > 0 && r < n - 1) cx += dir;   // joelho para a frente
+      if ((f.toe || up) && r > 0 && r < n - 1) cx += dir * (up ? 2 : 1);   // joelho para a frente
       fpx(Math.round(cx), h0 + r, 2, 1, c);
     }
     const fx0 = Math.round(fxw);
-    if (f.toe) { fpx(fx0 - (dir > 0 ? 1 : 0), fy - 1, 2, 1, p.feet); fpx(fx0 + (dir > 0 ? 0 : -1), fy, 2, 1, p.feet); }
-    else fpx(dir > 0 ? fx0 - 1 : fx0 - 2, fy, 3, 1, p.feet);
+    if (f.toe) { fpx(fx0 - (dir > 0 ? 1 : 0), ffy - 1, 2, 1, p.feet); fpx(fx0 + (dir > 0 ? 0 : -1), ffy, 2, 1, p.feet); }
+    else fpx(dir > 0 ? fx0 - 1 : fx0 - 2, ffy, 3, 1, p.feet);
   });
   // corpo (mais fino de lado)
   U(3, 17, 6, 2, p.shorts); U(3, 17, 6, 1, '#45424f');
@@ -3720,6 +3724,7 @@ function drawFigSide(key, x, y, o) {
   // braço da frente
   if (o.arm === 'bent') { U(5, 12, 2, 3, p.shirt); U(7, 14, 2, 1, p.shirt); U(9, 13, 1, 2, p.skin); }
   else if (o.arm === 'up') { U(5, 11, 2, 2, p.shirt); U(7, 9, 2, 2, p.shirt); U(8, 7, 2, 2, p.skin); }
+  else if (o.arm === 'out') { U(5, 12, 2, 2, p.shirt); U(7, 12, 4, 2, p.shirt); U(11, 12, 2, 2, p.skin); }
   else { U(5, 12, 2, 4, p.shirt); U(5, 16, 2, 1, p.skin); }
   fgrid(headGrid(key, 'side', { eyes: o.eyes, talk: o.talk }), x - 6, top, headPal(p), dir < 0);
 }
@@ -3884,8 +3889,14 @@ const SET_ROOM2 = makeSet(RM_W, 192, (r) => {
   r(40, 136, 37, 6, '#e69ab8'); r(40, 136, 37, 1, '#f3b8ce'); r(40, 142, 37, 7, '#d4849f');
   for (let x = 43; x < 76; x += 6) r(x, 138, 2, 2, '#f3b8ce');
   r(31, 148, 46, 5, '#8b6a92'); r(32, 153, 2, 3, '#6e5274'); r(74, 153, 2, 3, '#6e5274');
-  // gatinho de pelúcia na cama
-  r(70, 131, 5, 5, '#f4ede4'); r(70, 130, 1, 1, '#f4ede4'); r(74, 130, 1, 1, '#f4ede4'); r(71, 132, 1, 1, '#2a2226'); r(73, 132, 1, 1, '#2a2226'); r(72, 133, 1, 1, '#ec8f93');
+  // coleção de gatinha fofa (personagem original: branquinha, orelhas lilás, cachecol rosa)
+  const KP = { W: '#fbf7f4', w: '#e4d9e2', P: '#d9b3e6', E: '#2a2226', B: '#f29ab0', M: '#b8606e', S: '#ec7fa6', s: '#d0628c', G: '#bfe6d8', o: '#cdbfca' };
+  const kg = (g, x, y) => g.forEach((row, j) => [...row].forEach((c, i) => { if (KP[c]) r(x + i, y + j, 1, 1, KP[c]); }));
+  kg(['.W.....W.', 'WPW...WPW', 'WWWWWWWWW', 'WWEWWWEWW', 'WBWWWWWBW', 'wWWMWMWWw', '.SSSSSSS.', '.WWsWWWW.', 'wWWWWWWWw', '.ww...ww.'], 64, 126);   // pelúcia na cama
+  r(72, 103, 17, 17, '#e98fb4'); r(73, 104, 15, 15, '#bfe6d8'); r(72, 103, 17, 1, '#f4b3cd');                                   // quadro
+  kg(['.o.......o.', 'oWo.....oWo', 'oPWooooWPWo', 'oWWWWWWWWWo', 'oWWEWWWEWWo', 'oBWWWWWWWBo', 'oWWWMWMWWWo', '.oWWWWWWWo.', '..SSSSSSS..', '..SsSSSSS..'], 75, 106);
+  [[75, 117], [86, 105], [85, 117]].forEach(([a, b]) => r(a, b, 1, 1, '#fff6c9'));
+  kg(['W..W', 'WWWW', 'EWWE', 'SSSS'], 101, 116);   // bonequinha na prateleira
   // criado-mudo e abajur
   r(78, 141, 11, 15, '#dcc6a6'); r(78, 141, 11, 1, '#ead8bd'); r(79, 147, 9, 1, '#bca383'); r(83, 144, 2, 1, '#8d7457'); r(79, 156, 2, 2, '#bca383'); r(86, 156, 2, 2, '#bca383');
   r(82, 136, 3, 5, '#efe3cf'); r(79, 130, 9, 6, '#f7d9a8'); r(80, 129, 7, 1, '#f7d9a8');
@@ -3957,59 +3968,51 @@ function drawStringLights(t, glow) {   // varal de luzinhas na parede
 
 /* ---------- coreografia (homenagem ao Motown 25, 1983) ---------- */
 const S2_BPM = 117, BEAT = 60 / S2_BPM, MW_S = 5, DANCE_LEN = 60;
-const CHOREO = [[0, 8, 'groove'], [8, 8, 'snap'], [16, 4, 'kick'], [20, 4, 'spin'], [24, 6, 'moon'], [30, 6, 'groove'],
-  [36, 4, 'point'], [40, 4, 'spin'], [44, 6, 'moonL'], [50, 2, 'pose'], [52, 4, 'kick'], [56, 8, 'groove'], [64, 4, 'spin'],
-  [68, 6, 'moon'], [74, 6, 'snap'], [80, 4, 'point'], [84, 4, 'spin'], [88, 6, 'moonL'], [94, 6, 'groove'], [100, 6, 'moon'],
-  [106, 4, 'spin'], [110, 999, 'final']];
-{ let cx = 96; for (const c of CHOREO) { c.x0 = cx; if (c[2] === 'moon') cx -= c[1] * MW_S; if (c[2] === 'moonL') cx += c[1] * MW_S; } }
+/* sequência do gif (Motown 25): 16 batidas que se repetem, espelhadas a cada volta para ela não sair do tapete
+   A passos de lado + joelho levantado | B virada, mão no cinto | C pernas abertas, braço estendido, joelhos na batida
+   D vira de lado e moonwalk | E giro com os braços abertos | F fecha na ponta dos pés, joelhos dobrados, mãos no peito */
+const CYC = 16, CYCLES = 7, DX0 = 104;
+const cycleX0 = k => k % 2 ? DX0 + 2 - 4 * MW_S : DX0;   // ida e volta (cada volta termina onde a próxima começa)
 function dancePose(dt) {
   const b = Math.max(0, dt) / BEAT;
-  const c = CHOREO.find(k => b >= k[0] && b < k[0] + k[1]) || CHOREO[CHOREO.length - 1];
-  const lb = b - c[0], bi = Math.floor(lb), ph = lb - bi;
-  const P = { v: 'F', x: c.x0, dy: 0, la: 'down', ra: 'down', ll: 'st', rl: 'st', move: c[2] };
-  switch (c[2]) {
-    case 'groove':
-      P.dy = ph < .35 ? 1 : 0;
-      if (bi % 2) { if (ph < .5) P.rl = 'bend'; P.la = 'in'; } else { if (ph < .5) P.ll = 'bend'; P.ra = 'in'; }
-      P.x += bi % 2 ? 1 : 0; P.talk = ph < .45 && bi % 4 < 2;
-      break;
-    case 'snap':
-      P.dy = ph < .25 ? 1 : 0; P.la = P.ra = ph < .5 ? 'snap' : 'in';
-      if (bi % 2) P.ll = ph < .5 ? 'bend' : 'st'; P.talk = bi % 2 === 0 && ph < .4;
-      break;
-    case 'kick':
-      if (bi % 2 === 0 && ph < .55) {
-        if (bi % 4 === 0) { P.ll = 'out'; P.la = 'out'; P.ra = 'low'; } else { P.rl = 'out'; P.ra = 'out'; P.la = 'low'; }
-        P.dy = -1;
-      } else { P.dy = ph < .3 ? 1 : 0; P.la = P.ra = 'in'; }
-      break;
-    case 'spin':
-      if (lb < 1.2) {
-        P.v = ['F', 'R', 'B', 'L', 'F', 'R', 'B', 'L'][Math.min(7, Math.floor(lb / 1.2 * 8))];
-        P.la = P.ra = 'in'; P.arm = 'bent'; P.feet = [{ dx: 0 }, { dx: 1 }];
-      } else if (lb < 3.5) { P.dy = -2; P.ll = P.rl = 'toe'; P.la = P.ra = 'low'; P.eyes = lb > 1.5 && lb < 3.2 ? 'closed' : null; }
-      else { P.dy = 1; P.ll = P.rl = 'bend'; P.la = P.ra = 'in'; }
-      break;
-    case 'moon': case 'moonL': {
-      const dir = c[2] === 'moon' ? 1 : -1;
-      P.v = dir > 0 ? 'R' : 'L'; P.x = c.x0 - dir * MW_S * lb;
-      const off = MW_S * (ph - .5), toeFar = bi % 2 === 0;
-      const toe = { dx: off, toe: true }, flat = { dx: -off };
-      P.feet = toeFar ? [toe, flat] : [flat, toe];
-      P.arm = 'bent';
-      break;
-    }
-    case 'point':
-      P.dy = ph < .2 ? 1 : 0;
-      if (lb < 2) { P.ra = 'up'; P.la = 'hip'; P.rl = 'bend'; } else { P.la = 'up'; P.ra = 'hip'; P.ll = 'bend'; }
-      break;
-    case 'pose':
-      P.dy = -2; P.ll = P.rl = 'toe'; P.ra = 'up'; P.la = 'low'; P.eyes = 'closed';
-      break;
-    case 'final':
-      if (lb < .6) { P.dy = 1; P.ll = P.rl = 'bend'; P.la = P.ra = 'in'; }
-      else { P.ra = 'up'; P.la = 'hip'; P.ll = 'bend'; P.eyes = lb > 1.5 ? 'closed' : null; }
-      break;
+  let k = Math.floor(b / CYC), cb = b - k * CYC;
+  const final = k >= CYCLES;
+  if (final) { k = CYCLES - 1; cb = CYC - .01; }
+  const dir = k % 2 ? -1 : 1, x0 = cycleX0(k), V = dir > 0 ? 'R' : 'L', Vb = dir > 0 ? 'L' : 'R';
+  const P = { v: 'F', x: x0, dy: 0, la: 'down', ra: 'down', ll: 'st', rl: 'st' };
+  const mir = (a, b2) => dir > 0 ? [a, b2] : [b2, a];   // troca lados no espelho
+  const bi = Math.floor(cb), ph = cb - bi;
+  if (cb < 1) {                                   // A: dois passos de lado
+    const st = Math.floor(cb * 2);
+    P.v = V; P.x = x0 + dir * 2 * cb; P.feet = st % 2 ? [{ dx: 2 }, { dx: -2 }] : [{ dx: -2 }, { dx: 2 }]; P.arm = 'bent';
+    if ((cb * 2) % 1 < .5) P.dy = -1;
+  } else if (cb < 1.7) {                          // joelho levantado
+    P.v = V; P.x = x0 + dir * 2; P.feet = [{ dx: -1 }, { dx: 2, up: 3 }]; P.arm = 'bent'; P.dy = -1;
+  } else if (cb < 1.95) {                         // virando
+    P.v = 'F'; P.x = x0 + dir * 2;
+  } else if (cb < 3.6) {                          // B: mão no cinto
+    P.x = x0 + dir * 2; [P.la, P.ra] = mir('belt', 'down');
+    if (cb > 3) { P.dy = 1; [P.ll, P.rl] = mir('bend', 'st'); }
+  } else if (cb < 7) {                            // C: pernas abertas, braço estendido, joelhos na batida
+    P.x = x0 + dir * 2; P.ll = P.rl = 'wide'; [P.la, P.ra] = mir('belt', 'side');
+    if (ph < .4) { P.dy = 1; if (bi % 2) P.rl = 'bend'; else P.ll = 'bend'; }
+    P.talk = bi % 2 === 0 && ph < .35;
+  } else if (cb < 7.4) {                          // vira de lado
+    P.v = V; P.x = x0 + dir * 2; P.feet = [{ dx: 0 }, { dx: 1 }]; P.arm = 'bent';
+  } else if (cb < 11.4) {                         // D: moonwalk (desliza para trás)
+    const mb = cb - 7.4, mi = Math.floor(mb), mp = mb - mi;
+    P.v = V; P.x = x0 + dir * 2 - dir * MW_S * mb;
+    const off = MW_S * (mp - .5), toe = { dx: off, toe: true }, flat = { dx: -off };
+    P.feet = mi % 2 === 0 ? [toe, flat] : [flat, toe]; P.arm = 'bent';
+  } else if (cb < 13.6) {                         // E: giro com os braços abertos (duas voltas)
+    P.x = x0 + dir * 2 - dir * MW_S * 4;
+    const seq = dir > 0 ? ['F', 'R', 'B', 'L'] : ['F', 'L', 'B', 'R'];
+    P.v = seq[Math.floor((cb - 11.4) / 2.2 * 8) % 4];
+    P.la = P.ra = 'out'; P.arm = 'out'; P.feet = [{ dx: 0 }, { dx: 1 }];
+  } else {                                        // F: na ponta dos pés, joelhos dobrados, mãos no peito
+    P.x = x0 + dir * 2 - dir * MW_S * 4;
+    P.v = V; P.dy = -1; P.feet = [{ dx: -1, toe: true }, { dx: 1, toe: true }]; P.arm = 'bent';
+    P.eyes = cb > 14.2 ? 'closed' : null;
   }
   if (!P.eyes && (dt % 3.1) < .12) P.eyes = 'closed';
   return P;
@@ -4061,7 +4064,7 @@ function roomState(st, lt) {
       g.vit.arm = ease(seg(lt, 2.8, 3.6)); g.vit.drop = lt >= 3.9;
     }
     if (lt >= 4.6) {   // volta: ela de frente, esperando a música
-      g.cam = follow(96, 27); g.who = { kind: 'fig', P: { v: 'F', x: 96, dy: 0 } }; g.vit.arm = 1; g.vit.drop = true;
+      g.cam = follow(DX0, 27); g.who = { kind: 'fig', P: { v: 'F', x: DX0, dy: 0 } }; g.vit.arm = 1; g.vit.drop = true;
       g.vit.ang = lt * 3.6;
     }
     return g;
@@ -4069,10 +4072,10 @@ function roomState(st, lt) {
   // playWait / dance / fade
   g.disc = 'platter'; g.vit = { disc: 1, ang: lt * 3.6, arm: 1, drop: true };
   if (st === 'playWait') {
-    const P = { v: 'F', x: 96, dy: 0 };
+    const P = { v: 'F', x: DX0, dy: 0 };
     if (lt % 2.6 < 1.3) P.ra = 'hip';
     if (lt % 3.4 < .13) P.eyes = 'closed';
-    g.who = { kind: 'fig', P }; g.cam = follow(96, 27);
+    g.who = { kind: 'fig', P }; g.cam = follow(DX0, 27);
     return g;
   }
   const dt = s2.danceT, P = dancePose(dt);
@@ -4134,7 +4137,7 @@ function makeCrackle(ac) {   // chiado de vinil (4 s, em loop)
   }
   return b;
 }
-function makeGroove(ac) {   // batida original anos 80 (plano B se o YouTube não abrir) — não é Billie Jean
+function makeGroove(ac) {   // batida original anos 80 (plano B se a música não carregar)
   const sr = 32000, LEN = 66, N = LEN * sr, L = new Float32Array(N), Rr = new Float32Array(N);
   const s16 = BEAT / 4, bars = Math.ceil(LEN / (BEAT * 4));
   const mtof = m => 440 * Math.pow(2, (m - 69) / 12);
@@ -4327,8 +4330,8 @@ function s2UI() {
   if (waiting && !music.kind) {
     music.kind = s2snd.song ? 'song' : (music.failed || lt > 20) ? 'own' : null;
     if (music.kind) {
-      $id('s2mt').textContent = music.kind === 'song' ? 'Billie Jean' : 'Tocar a música';
-      $id('s2mn').textContent = music.kind === 'song' ? 'Michael Jackson' : 'A música não carregou, então vai uma batida no estilo anos 80.';
+      $id('s2mt').textContent = music.kind === 'song' ? 'Uma surpresa...' : 'Tocar a música';
+      $id('s2mn').textContent = music.kind === 'song' ? 'aumente o volume 🔊' : 'A música não carregou, então vai uma batida no estilo anos 80.';
       s2Own.classList.toggle('alt', music.kind !== 'song');
     }
   }
