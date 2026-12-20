@@ -184,7 +184,8 @@
   .s2own p{margin-top:10px;font-size:19px;font-weight:600;letter-spacing:.3px}
   .s2own small{display:block;margin-top:3px;font-size:14px;opacity:.7;line-height:1.35}
   .s2own.alt p{font-size:16px;font-weight:400}.s2own.alt small{font-size:12px;opacity:.6}
-  .s2own em{display:block;margin-top:9px;font-size:12px;opacity:.55}
+  .s2own em{display:block;margin-top:12px;font-size:16px;font-style:normal;opacity:.85}
+  .s2own p:empty,.s2own small:empty{display:none}
 
   /* ---------- MODO DE INSPEÇÃO (?debug) ---------- */
   #debug{display:none;position:fixed;inset:0;overflow:auto;background:#191919;padding:12px;gap:14px;flex-wrap:wrap;align-content:flex-start}
@@ -215,7 +216,7 @@
     <button class="s2next" id="s2next" type="button" aria-label="Continuar"><svg viewBox="0 0 24 24" width="30" height="30" aria-hidden="true"><path d="M5 12h13M12.5 6l6 6-6 6" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
     <p class="s2hint" id="s2hint"></p>
     <button class="s2act" id="s2act" type="button"><i></i>Pegar o disco</button>
-    <div class="s2yt s2own" id="s2own"><button id="s2ownbtn" type="button" aria-label="Tocar a música">▶</button><p id="s2mt">Uma surpresa...</p><small id="s2mn">aumente o volume 🔊</small><em>aperte o ▶ para tocar</em></div>
+    <div class="s2yt s2own" id="s2own"><button id="s2ownbtn" type="button" aria-label="Tocar a música">▶</button><p id="s2mt"></p><small id="s2mn"></small><em>aperte o botão para tocar</em></div>
   </div>
   <div class="fend" id="fend">
     <p>Continua...</p>
@@ -4330,8 +4331,8 @@ function s2UI() {
   if (waiting && !music.kind) {
     music.kind = s2snd.song ? 'song' : (music.failed || lt > 20) ? 'own' : null;
     if (music.kind) {
-      $id('s2mt').textContent = music.kind === 'song' ? 'Uma surpresa...' : 'Tocar a música';
-      $id('s2mn').textContent = music.kind === 'song' ? 'aumente o volume 🔊' : 'A música não carregou, então vai uma batida no estilo anos 80.';
+      $id('s2mt').textContent = music.kind === 'song' ? '' : 'Tocar a música';
+      $id('s2mn').textContent = music.kind === 'song' ? '' : 'A música não carregou, então vai uma batida no estilo anos 80.';
       s2Own.classList.toggle('alt', music.kind !== 'song');
     }
   }
