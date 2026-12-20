@@ -174,16 +174,17 @@
     background:#1c1820;border:1px solid #3a3040;box-shadow:0 6px 24px rgba(0,0,0,.55);
     opacity:0;pointer-events:none;transition:opacity .8s ease}
   .s2yt.show{opacity:1;pointer-events:auto}
-  .s2fr{position:relative;width:100%;aspect-ratio:16/9;min-height:200px;border-radius:8px;overflow:hidden;background:#000}
-  .s2fr iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
-  #s2cardhint{text-align:center;font-size:13px;opacity:.75;margin-top:5px}
   .s2own{text-align:center;padding:16px 14px 14px}
   #s2ownbtn{width:76px;height:76px;border-radius:50%;border:0;background:var(--btn);color:#fff;font-size:30px;
     padding-left:7px;cursor:pointer;box-shadow:0 4px 16px rgba(0,0,0,.4);animation:s2pulse 1.6s ease-in-out infinite}
   #s2ownbtn:active{background:var(--btn-press)}
   @keyframes s2pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.07)}}
-  .s2own p{margin-top:9px;font-size:16px}
-  .s2own small{display:block;margin-top:6px;font-size:12px;opacity:.6;line-height:1.35}
+  .s2own{width:min(calc(100% - 40px),300px);top:max(18px,env(safe-area-inset-top));
+    background:linear-gradient(160deg,#2a1f2e,#1a1520);border-color:#4a3a50}
+  .s2own p{margin-top:10px;font-size:19px;font-weight:600;letter-spacing:.3px}
+  .s2own small{display:block;margin-top:3px;font-size:14px;opacity:.7;line-height:1.35}
+  .s2own.alt p{font-size:16px;font-weight:400}.s2own.alt small{font-size:12px;opacity:.6}
+  .s2own em{display:block;margin-top:9px;font-size:12px;opacity:.55}
 
   /* ---------- MODO DE INSPEÇÃO (?debug) ---------- */
   #debug{display:none;position:fixed;inset:0;overflow:auto;background:#191919;padding:12px;gap:14px;flex-wrap:wrap;align-content:flex-start}
@@ -214,8 +215,7 @@
     <button class="s2next" id="s2next" type="button" aria-label="Continuar"><svg viewBox="0 0 24 24" width="30" height="30" aria-hidden="true"><path d="M5 12h13M12.5 6l6 6-6 6" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
     <p class="s2hint" id="s2hint"></p>
     <button class="s2act" id="s2act" type="button"><i></i>Pegar o disco</button>
-    <div class="s2yt" id="s2yt"><div class="s2fr"><div id="s2ytp"></div></div><p id="s2cardhint">aperte o ▶ do vídeo para tocar</p></div>
-    <div class="s2yt s2own" id="s2own"><button id="s2ownbtn" type="button" aria-label="Tocar a música">▶</button><p>Tocar a música</p><small>O vídeo do YouTube não abriu aqui, então vai uma batida no estilo anos 80.</small></div>
+    <div class="s2yt s2own" id="s2own"><button id="s2ownbtn" type="button" aria-label="Tocar a música">▶</button><p id="s2mt">Billie Jean</p><small id="s2mn">Michael Jackson</small><em>aperte o ▶ para tocar</em></div>
   </div>
   <div class="fend" id="fend">
     <p>Continua...</p>
@@ -4273,72 +4273,41 @@ function s2Crackle(on, vol = .5, sec = .3) {
   if (!on) { s2snd.crkSrc.stop(t + sec + .1); s2snd.crkSrc = null; s2snd.crkG = null; }
 }
 
-/* ---------- música: vídeo oficial no YouTube (ou batida própria, se ele não abrir) ---------- */
-const YT_ID = 'Zi_XLOBDo_Y';   // "Michael Jackson - Billie Jean (Official Video)"
-const music = { kind: null, state: 'idle', player: null, ytReady: false, ytFailed: false, playing: false, src: null, gain: null, t0: 0, vt0: null };
-function loadYT() {
+/* ---------- música: arquivo musica.mp3 (trecho de ~65 s), tocado pela própria página ---------- */
+const SONG_URL = 'musica.mp3', SONG_BEAT0 = .345;   // 1ª batida do arquivo (117 BPM): os passos seguem a música
+const music = { kind: null, started: false, playing: false, src: null, gain: null, t0: 0, off: 0, failed: false };
+function loadSong() {
   if (music.loading) return music.loading;
-  music.loading = new Promise(res => {
-    if (window.YT && window.YT.Player) return res(true);
-    const prev = window.onYouTubeIframeAPIReady;
-    window.onYouTubeIframeAPIReady = () => { try { prev && prev(); } catch (_) {} res(true); };
-    const sc = document.createElement('script'); sc.src = 'https://www.youtube.com/iframe_api'; sc.async = true;
-    sc.onerror = () => res(false);
-    document.head.appendChild(sc);
-    setTimeout(() => res(!!(window.YT && window.YT.Player)), 10000);
-  }).then(ok => ok ? new Promise(res => {
-    let done = false; const fin = v => { if (!done) { done = true; res(v); } };
+  music.loading = (async () => {
     try {
-      music.player = new YT.Player('s2ytp', {
-        host: 'https://www.youtube-nocookie.com', videoId: YT_ID, width: '100%', height: '100%',
-        playerVars: { playsinline: 1, rel: 0, modestbranding: 1, fs: 0, iv_load_policy: 3, controls: 1, disablekb: 1 },
-        events: {
-          onReady: () => fin(true),
-          onError: () => { fin(false); ytFail(); },
-          onStateChange: e => ytState(e.data),
-        },
-      });
-    } catch (e) { fin(false); }
-    setTimeout(() => fin(false), 10000);
-  }) : false).then(ok => { music.ytReady = !!ok; if (!ok) music.ytFailed = true; return ok; });
+      ensureAudio(); if (!audioCtx) throw new Error('sem áudio');
+      const r = await fetch(SONG_URL); if (!r.ok) throw new Error('HTTP ' + r.status);
+      const ab = await r.arrayBuffer();
+      s2snd.song = await new Promise((res, rej) => { const pr = audioCtx.decodeAudioData(ab, res, rej); if (pr && pr.then) pr.then(res, rej); });
+      return true;
+    } catch (e) { console.warn('música não carregou:', e); music.failed = true; return false; }
+  })();
   return music.loading;
 }
-function ytFail() {
-  music.ytFailed = true; music.ytReady = false;
-  if (music.kind === 'yt' && !music.started) { music.kind = 'own'; s2UI(true); }
-}
-function ytState(code) {
-  if (code === 1) {   // tocando
-    music.playing = true;
-    if (!music.started && music.kind === 'yt' && s2.st === 'playWait') { music.started = true; s2Crackle(false, 0, 1.2); s2Set('dance'); }
-  } else if (code === 2 || code === 3 || code === 0) music.playing = false;
-}
-function ytTime() { try { return music.player.getCurrentTime() || 0; } catch (_) { return 0; } }
 function startOwnMusic() {
   ensureAudio();
   if (music.started) return;
-  music.started = true; music.kind = 'own';
-  s2Crackle(true, .12, 1);
-  if (s2snd.groove && audioCtx) {
-    const s = audioCtx.createBufferSource(), g = audioCtx.createGain(); s.buffer = s2snd.groove;
-    g.gain.value = .9; s.connect(g).connect(s2snd.out || audioCtx.destination);
+  music.started = true;
+  const song = music.kind === 'song' && s2snd.song, buf = song ? s2snd.song : s2snd.groove;
+  s2Crackle(true, song ? .06 : .12, 1.5);
+  if (buf && audioCtx) {
+    const s = audioCtx.createBufferSource(), g = audioCtx.createGain(); s.buffer = buf;
+    g.gain.value = song ? 1 : .9; s.connect(g).connect(s2snd.out || audioCtx.destination);
     const at = audioCtx.currentTime + .08; s.start(at);
-    music.src = s; music.gain = g; music.t0 = at;
+    music.src = s; music.gain = g; music.t0 = at; music.off = song ? SONG_BEAT0 : 0;
   } else music.t0 = null;
   music.playing = true;
   s2Set('dance');
 }
 function musicFadeOut(sec) {
-  if (music.kind === 'own' && music.gain) {
+  if (music.gain) {
     const t = audioCtx.currentTime, g = music.gain.gain; g.cancelScheduledValues(t); g.setValueAtTime(g.value, t); g.linearRampToValueAtTime(0, t + sec);
     try { music.src.stop(t + sec + .1); } catch (_) {}
-  }
-  if (music.kind === 'yt' && music.player) {
-    let v = 100; const step = 100 / (sec * 10);
-    const iv = setInterval(() => {
-      v -= step;
-      try { if (v <= 0) { music.player.pauseVideo(); clearInterval(iv); } else music.player.setVolume(Math.max(0, v)); } catch (_) { clearInterval(iv); }
-    }, 100);
   }
   s2Crackle(false, 0, sec);
 }
@@ -4346,7 +4315,7 @@ function musicFadeOut(sec) {
 /* ---------- controle da cena 2 ---------- */
 const s2 = { st: 'off', t0: 0, lt: 0, danceT: 0, lastNow: 0, step: -1, cues: new Set(), hintSeen: false };
 const $id = id => document.getElementById(id);
-const s2NextB = $id('s2next'), s2ActB = $id('s2act'), s2Card = $id('s2yt'), s2Own = $id('s2own'), s2HintEl = $id('s2hint'), s2CardHint = $id('s2cardhint');
+const s2NextB = $id('s2next'), s2ActB = $id('s2act'), s2Own = $id('s2own'), s2HintEl = $id('s2hint');
 function s2Set(st) { s2.st = st; s2.t0 = performance.now() / 1000; s2.lt = 0; s2.step = -1; s2.cues = new Set(); if (st === 'dance') { s2.danceT = 0; s2.lastNow = performance.now() / 1000; } s2UI(true); }
 const showEl = (el, on) => { if (el.classList.contains('show') !== on) el.classList.toggle('show', on); };
 let s2HintTxt = '';
@@ -4355,14 +4324,19 @@ function s2UI() {
   showEl(s2NextB, (st === 'street' && lt > ST_STOP + 1.4) || (st === 'room' && lt > 5.2));
   showEl(s2ActB, st === 'rec0');
   const waiting = st === 'playWait';
-  if (waiting && !music.kind) music.kind = music.ytReady ? 'yt' : (music.ytFailed || lt > 14) ? 'own' : null;
-  showEl(s2Card, music.kind === 'yt' && (waiting || st === 'dance' || (st === 'fade' && lt < 4)));
-  showEl(s2Own, music.kind === 'own' && waiting);
+  if (waiting && !music.kind) {
+    music.kind = s2snd.song ? 'song' : (music.failed || lt > 20) ? 'own' : null;
+    if (music.kind) {
+      $id('s2mt').textContent = music.kind === 'song' ? 'Billie Jean' : 'Tocar a música';
+      $id('s2mn').textContent = music.kind === 'song' ? 'Michael Jackson' : 'A música não carregou, então vai uma batida no estilo anos 80.';
+      s2Own.classList.toggle('alt', music.kind !== 'song');
+    }
+  }
+  showEl(s2Own, !!music.kind && waiting);
   let h = '';
   if (s2NextB.classList.contains('show') && !s2.hintSeen) h = 'toque na seta para continuar';
   if (waiting && !music.kind) h = 'carregando a música...';
   if (h !== s2HintTxt) { s2HintTxt = h; s2HintEl.textContent = h; showEl(s2HintEl, !!h); }
-  s2CardHint.textContent = music.started ? '♪ tocando na vitrola' : 'aperte o ▶ do vídeo para tocar';
 }
 const S2_SUBS = {   // [início, fim, quem, fala]
   street: [[ST_STOP + .3, ST_STOP + 4.3, 'gabi', 'Ufa... que dia!']],
@@ -4407,7 +4381,7 @@ function s2Sounds() {
   if (st === 'room') { s2Cue(.5, () => SFX.creak(.5, 240)); s2Cue(3.0, SFX.bag); s2Cue(4.6, () => SFX.creak(.35, 260)); }
   if (st === 'rec') {
     s2Cue(.3, SFX.paper); s2Cue(2.1, SFX.thud); s2Cue(3.6, SFX.needle);
-    s2Cue(3.65, () => s2Crackle(true, .45, .4)); s2Cue(1.0, () => { if (!music.loading) loadYT(); });
+    s2Cue(3.65, () => s2Crackle(true, .45, .4)); s2Cue(1.0, loadSong);
   }
 }
 function s2Tick() {
@@ -4417,12 +4391,7 @@ function s2Tick() {
   // relógio da dança: só anda com a música tocando
   if (s2.st === 'dance' || s2.st === 'fade') {
     const d = Math.min(.1, now - s2.lastNow);
-    if (music.kind === 'own') s2.danceT = music.t0 != null ? Math.max(0, audioCtx.currentTime - music.t0) : s2.danceT + d;
-    else if (music.playing || s2.st === 'fade') {
-      s2.danceT += d;
-      if (music.vt0 == null && ytTime() > 0) music.vt0 = ytTime() - s2.danceT;
-      if (music.vt0 != null) { const vt = ytTime() - music.vt0; if (Math.abs(vt - s2.danceT) > .3) s2.danceT = Math.max(0, vt); }
-    }
+    s2.danceT = music.t0 != null ? Math.max(0, audioCtx.currentTime - music.t0 - music.off) : s2.danceT + d;
     if (s2.st === 'dance' && s2.danceT >= DANCE_LEN) { s2Set('fade'); musicFadeOut(4); }
   }
   s2.lastNow = now;
@@ -4435,7 +4404,7 @@ function s2Tick() {
   if (s2.st !== 'end') requestAnimationFrame(s2Tick);
 }
 function s2End() {
-  fSub.classList.remove('show'); showEl(s2Card, false); showEl(s2Own, false);
+  fSub.classList.remove('show'); showEl(s2Own, false);
   fx.fillStyle = '#000'; fx.fillRect(0, 0, FW, FH); filmOut.fillStyle = '#000'; filmOut.fillRect(0, 0, filmCv.width, filmCv.height);
   fEnd.classList.add('show');
 }
@@ -4461,7 +4430,7 @@ async function startScene2(delay = 5, at = 'street') {
   const t0 = performance.now();
   s2Prepare();
   await Promise.race([s2snd.ready, wait((delay + 8) * 1000)]);
-  loadYT();
+  loadSong();
   const left = delay * 1000 - (performance.now() - t0);
   if (left > 0) await wait(left);
   s2Set(at);
@@ -4486,7 +4455,6 @@ if (S2_PARAM && !FILM_PARAM) {
   startScene2(1, at);
 }
 if (/[?&]teste\b/.test(location.search)) {
-  window.__s2Music = k => { music.kind = k; music.ytFailed = k !== 'yt'; s2UI(); };
   window.__s2Draw = (st, lt, danceT = 0) => { filmResize(); filmEl.classList.remove('hidden'); s2.st = st; s2.lt = lt; s2.danceT = danceT; s2Draw(); return fb.toDataURL(); };
   window.__filmDraw = t => { filmResize(); filmEl.classList.remove('hidden'); film.playing = false; drawFilm(t); return fb.toDataURL(); };
   window.__filmAudio = async () => {
