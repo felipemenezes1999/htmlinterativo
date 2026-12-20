@@ -3648,6 +3648,26 @@ PEOPLE.gabiW = Object.assign({}, PEOPLE.gabi, {   // roupa de trabalho: jaqueta 
   feet: '#eeece8', inner: '#e8e2ea', bag: '#8a5440', bagHi: '#a8694f', tee: null, head: 'gabi',
 });
 
+// Astro: dançarino convidado (personagem original, visual de palco anos 80): jaqueta azul-noite com brilhos,
+// camisa dourada, calça grafite, sapatos vinho; cabelo preto cacheado
+PEOPLE.astro = { name: 'Astro', hair: '#18120f', hairHi: '#3a2c25', skin: '#b5815c', skinSh: '#97663f',
+  shirt: '#26315f', shirtSh: '#1a2347', shorts: '#3b3b46', legs: '#383843', legsHi: '#46465a', feet: '#5c2232',
+  inner: '#dcc58c', innerHi: '#fff1c4', sparkle: true, long: false, blush: false, head: 'astro' };
+HEAD_SIDE.astro = ['..HhHHhHH...', '.HHHHHHHHHH.', 'HHhHHHHHHHHH', 'HHHHHHHHSSSH', 'HHHHHSSSSSSS', 'HHhHsSSSSSSS',
+  'HHHHsSSSSSSS', '.HHHSSSSSSSS', '..HSSSSSSSS.', '...SSSSSSS..', '.....ss.....'];
+HEAD_FRONT.astro = ['..HhHHhHH...', '.HHHHHHHHHH.', 'HHhHHHHHHhHH', 'HHHSSSSSSHHH', 'HHSSSSSSSSHH', 'HHSSSSSSSSHH',
+  'HhSSSSSSSShH', '.HSSSSSSSSH.', '..SSSSSSSS..', '...SSSSSS...', '.....ss.....'];
+HEAD_BACK.astro = ['..HhHHhHH...', '.HHHHHHHHHH.', 'HHhHHHHHHhHH', 'HHHHHHHHHHHH', 'HHHHhHHHHHHH', 'HHHHHHHHhHHH',
+  'HhHHHHHHHHhH', '.HHHHHHHHHH.', '..HHHHHHHH..', '...SSSSSS...', '.....ss.....'];
+function figSparkle(x0, y0, w, h, t, n, seed) {   // brilhos da jaqueta piscando
+  const f = Math.floor((t || 0) * 7);
+  for (let i = 0; i < n; i++) {
+    const hsh = v => { const q = Math.sin(v) * 43758.5453; return q - Math.floor(q); };
+    const a = hsh(i * 12.99 + f * 78.23 + seed), b = hsh(i * 39.35 + f * 11.13 + seed * 2);
+    fpx(x0 + Math.floor(a * w), y0 + Math.floor(b * h), 1, 1, i % 2 ? '#ffffff' : '#c9d3ff');
+  }
+}
+
 /* ---------- Gabriela de frente / de costas / de lado, para andar e dançar ---------- */
 const FIG_ARM = {   // braço do lado esquerdo da tela: [lx, ly, w, h, J=jaqueta|S=pele]; o direito é espelhado
   down: [[1, 12, 2, 5, 'J'], [1, 17, 2, 1, 'S']],
@@ -3685,10 +3705,14 @@ function drawFig(key, x, y, o = {}) {
   R(3, 17, 6, 2, p.shorts); R(3, 17, 6, 1, '#45424f');
   R(2, 11, 8, 1, p.shirt); R(3, 12, 6, 5, p.shirt);
   if (back) {
-    R(3, 11, 6, 4, p.hairL); R(4, 15, 4, 1, p.hairL); R(5, 12, 1, 3, p.hairLHi); R(7, 11, 1, 2, p.hairLHi);
+    if (p.long) { R(3, 11, 6, 4, p.hairL); R(4, 15, 4, 1, p.hairL); R(5, 12, 1, 3, p.hairLHi); R(7, 11, 1, 2, p.hairLHi); }
+    else R(6, 12, 1, 5, p.shirtSh);
+    if (p.sparkle) figSparkle(x - 4, top + 11, 8, 6, o.t, 4, 3);
   } else {
     R(5, 11, 2, 5, p.inner); R(4, 11, 1, 4, p.shirtSh); R(7, 11, 1, 4, p.shirtSh);
-    R(3, 11, 1, 3, p.hairL); R(8, 11, 1, 3, p.hairL); R(3, 14, 1, 1, p.hairLHi); R(8, 14, 1, 1, p.hairLHi);
+    if (p.innerHi) { const f = Math.floor((o.t || 0) * 5) % 4; R(5 + (f % 2), 11 + f, 1, 1, p.innerHi); }
+    if (p.long) { R(3, 11, 1, 3, p.hairL); R(8, 11, 1, 3, p.hairL); R(3, 14, 1, 1, p.hairLHi); R(8, 14, 1, 1, p.hairLHi); }
+    if (p.sparkle) { figSparkle(x - 4, top + 11, 2, 6, o.t, 2, 1); figSparkle(x + 2, top + 11, 2, 6, o.t, 2, 2); }
   }
   // cabeça
   fgrid(headGrid(key, back ? 'back' : 'front', { eyes: o.eyes, talk: o.talk }), x - 6, top, headPal(p));
@@ -3702,7 +3726,7 @@ function drawFigSide(key, x, y, o) {
   const top = y - 24 + (o.dy || 0), h0 = top + 19, fy = y - 1;
   const X = (lx, w = 1) => dir > 0 ? x - 6 + lx : x + 6 - lx - w;
   const U = (lx, ly, w, h, c) => fpx(X(lx, w), top + ly, w, h, c);
-  U(0, 10, 4, 8, p.hairL); U(1, 11, 1, 6, p.hairLHi);   // cabelo atrás
+  if (p.long) { U(0, 10, 4, 8, p.hairL); U(1, 11, 1, 6, p.hairLHi); }   // cabelo atrás
   U(4, 12, 2, 4, p.shirtSh); U(4, 16, 2, 1, p.skinSh);   // braço de trás
   // pernas: pé em x + dir*dx; "toe" = na ponta do pé (calcanhar levantado, joelho dobrado)
   const feet = o.feet || [{ dx: -1 }, { dx: 1 }];
@@ -3722,6 +3746,7 @@ function drawFigSide(key, x, y, o) {
   // corpo (mais fino de lado)
   U(3, 17, 6, 2, p.shorts); U(3, 17, 6, 1, '#45424f');
   U(3, 11, 6, 6, p.shirt); U(3, 11, 1, 6, p.shirtSh); U(4, 16, 5, 1, p.shirtSh); U(8, 11, 1, 4, p.inner);
+  if (p.sparkle) figSparkle(dir > 0 ? x - 3 : x - 2, top + 11, 5, 6, o.t, 3, 4);
   // braço da frente
   if (o.arm === 'bent') { U(5, 12, 2, 3, p.shirt); U(7, 14, 2, 1, p.shirt); U(9, 13, 1, 2, p.skin); }
   else if (o.arm === 'up') { U(5, 11, 2, 2, p.shirt); U(7, 9, 2, 2, p.shirt); U(8, 7, 2, 2, p.skin); }
@@ -4019,6 +4044,20 @@ function dancePose(dt) {
   return P;
 }
 
+/* Astro entra na metade da dança: chega andando pela direita e, a partir da 5ª volta da sequência
+   (batida 64, ~32,8 s), faz os mesmos passos que ela, lado a lado */
+const PARTNER_IN = 4 * CYC, PARTNER_DX = 22;
+function partnerPose(dt) {
+  const b = dt / BEAT;
+  if (b < PARTNER_IN - 6) return null;
+  if (b < PARTNER_IN) {   // entrando, andando para a esquerda
+    const u = (b - (PARTNER_IN - 6)) / 6, tx = cycleX0(4) + PARTNER_DX, st = Math.floor(b * 2);
+    return { v: 'L', x: lerp(tx + 34, tx, u), feet: st % 2 ? [{ dx: 2 }, { dx: -2 }] : [{ dx: -2 }, { dx: 2 }], arm: 'bent', dy: (b * 2) % 1 < .5 ? -1 : 0, t: dt };
+  }
+  const P = dancePose(dt);
+  return Object.assign({}, P, { x: P.x + PARTNER_DX, t: dt, eyes: P.eyes === 'closed' && (dt % 3.1) < .12 ? null : P.eyes });
+}
+
 /* ---------- estados do quarto (posição da Gabriela, câmera, vitrola) ---------- */
 function roomState(st, lt) {
   const g = { cam: { x: 0, y: 96, z: 2 }, door: 0, who: null, bagOnBed: false, disc: 'sleeve', vit: { disc: 0, ang: 0, arm: 0 }, fade: 0, light: 'room', heldDisc: null };
@@ -4079,9 +4118,11 @@ function roomState(st, lt) {
     g.who = { kind: 'fig', P }; g.cam = follow(DX0, 27);
     return g;
   }
-  const dt = s2.danceT, P = dancePose(dt);
+  const dt = s2.danceT, P = dancePose(dt); P.t = dt;
   g.who = { kind: 'fig', P }; g.light = 'dance'; g.danceT = dt;
-  g.cam = { x: clamp(P.x - 27 + Math.sin(dt * .7) * 2, 0, RM_W - 54), y: 96, z: 2 };
+  const pa = partnerPose(dt), u = pa ? ease(seg(dt / BEAT, PARTNER_IN - 6, PARTNER_IN)) : 0;
+  if (pa) g.partner = pa;
+  g.cam = { x: clamp(P.x + u * PARTNER_DX / 2 - 27 + Math.sin(dt * .7) * 2, 0, RM_W - 54), y: 96, z: 2 };
   g.vit.ang = dt * 3.6;
   if (st === 'fade') g.fade = seg(s2.lt, 0, 4.2);
   return g;
@@ -4097,13 +4138,16 @@ function drawRoom(st, lt) {
   if (g.bagFly) { fpx(Math.round(g.bagFly[0]), Math.round(g.bagFly[1]), 5, 4, '#8a5440'); }
   const w = g.who;
   if (w && w.kind === 'side') drawPerson('gabiW', w.x, w.y, { pose: w.pose || (w.walking ? 'walk' : 'stand'), step: w.step, arms: w.arms, noBag: w.noBag });
+  if (g.partner) drawFig('astro', g.partner.x, RM_Y, g.partner);
   if (w && w.kind === 'fig') drawFig('gabiW', w.P.x, RM_Y, w.P);
   if (g.heldDisc) drawDiscHeld(g.heldDisc[0], g.heldDisc[1]);
   // luz
   const [lx, ly] = wf(83, 132), z = cam.z;
   if (g.light === 'dance') {
     const px = w && w.P ? w.P.x : 96, [sx, sy] = wf(px, RM_Y - 12);
-    lightPass('#6f6390', [lRadial(sx, sy, 34 * z, .95, '#ffe6f1', .08), lRadial(lx, ly, 22 * z, .8, '#ffd9a6', .1)]);
+    const LL = [lRadial(sx, sy, 34 * z, .95, '#ffe6f1', .08), lRadial(lx, ly, 22 * z, .8, '#ffd9a6', .1)];
+    if (g.partner) { const [qx, qy] = wf(g.partner.x, RM_Y - 12); LL.push(lRadial(qx, qy, 30 * z, .9, '#e6ecff', .07)); }
+    lightPass('#6f6390', LL);
   } else {
     const L = [lRadial(lx, ly, 30 * z, .95, '#ffdcaa', .1)];
     if (g.door > .05) { const [dx, dy] = wf(17, 135); L.push(lRadial(dx, dy, 22 * z, .8 * g.door, '#ffe2b4', .06)); }
@@ -4120,6 +4164,7 @@ function drawRoom(st, lt) {
       if (a <= 0) continue;
       const tx = Q.x + (k % 2 ? 3 : -3);
       fpx(Math.round(tx) - 3, RM_Y, 6, 2, k % 2 ? `rgba(255,150,205,${a.toFixed(3)})` : `rgba(140,210,255,${a.toFixed(3)})`);
+      if (k >= PARTNER_IN) fpx(Math.round(tx) - 3 + PARTNER_DX, RM_Y, 6, 2, k % 2 ? `rgba(140,210,255,${a.toFixed(3)})` : `rgba(255,150,205,${a.toFixed(3)})`);
     }
     fx.globalCompositeOperation = 'source-over';
   }
