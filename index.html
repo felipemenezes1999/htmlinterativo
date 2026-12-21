@@ -109,6 +109,7 @@
     transition:opacity .5s ease;
     animation:ballIn 1s ease .9s backwards;
   }
+  #ball{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
   #ball.held{cursor:grabbing}
   #ball.gone{opacity:0;pointer-events:none}
   #ball canvas{display:block;image-rendering:pixelated;image-rendering:crisp-edges}
@@ -150,6 +151,14 @@
     margin-top:22px;background:none;border:1px solid rgba(242,238,232,.25);color:var(--txt);
     border-radius:12px;padding:10px 18px;font:inherit;font-size:14px;opacity:.75;cursor:pointer
   }
+
+  /* som pausado ao sair da aba: se o celular não deixar voltar sozinho, pede um toque */
+  #somVolta{position:fixed;inset:0;z-index:50;display:flex;align-items:center;justify-content:center;
+    background:rgba(0,0,0,.55);border:0;padding:0;margin:0;color:#fff;font:inherit;cursor:pointer;
+    opacity:0;pointer-events:none;transition:opacity .4s ease}
+  #somVolta.show{opacity:1;pointer-events:auto}
+  #somVolta span{display:flex;align-items:center;gap:10px;padding:13px 24px;border-radius:26px;background:var(--btn);
+    font-size:17px;font-weight:600;box-shadow:0 4px 18px rgba(0,0,0,.45)}
 
   /* ---------- CENA 2: DE VOLTA PARA CASA (interativa) ---------- */
   .s2next{position:absolute;right:7%;bottom:21%;width:62px;height:62px;border-radius:50%;border:0;
@@ -228,6 +237,7 @@
 <div id="ball" aria-label="Bolinha de brinquedo"><canvas></canvas></div>
 
 <div id="debug"></div>
+<button id="somVolta" type="button"><span>▶ Toque para continuar</span></button>
 
 <script>
 /* =====================================================================
@@ -1751,8 +1761,31 @@ function ensureAudio() {
 }
 ['pointerup', 'touchend', 'click', 'keydown'].forEach(ev =>
   document.addEventListener(ev, ensureAudio, { capture: true, passive: true }));
-document.addEventListener('visibilitychange', () => {       // ao voltar para a página
-  if (!document.hidden && audioCtx && audioCtx.state !== 'running') audioCtx.resume().catch(() => {});
+/* saiu da aba, foi para a tela inicial ou outro app: o som (e a história) pausam; ao voltar, continuam */
+let pausouAoSair = false;
+const somVolta = document.getElementById('somVolta');
+function pausaAoSair() {
+  if (audioCtx && (audioCtx.state === 'running' || audioCtx.state === 'interrupted')) {
+    pausouAoSair = true; audioCtx.suspend().catch(() => {});
+  }
+  if (silentEl) try { silentEl.pause(); } catch (e) {}
+}
+function voltaAoRetornar() {
+  if (document.hidden || !audioCtx) return;
+  if (silentEl) silentEl.play().catch(() => {});
+  if (audioCtx.state === 'running') { pausouAoSair = false; return; }
+  audioCtx.resume().then(() => { if (audioCtx.state === 'running') { pausouAoSair = false; somVolta.classList.remove('show'); } }).catch(() => {});
+  if (pausouAoSair) setTimeout(() => {   // o celular não deixou voltar sozinho: um toque resolve
+    if (!document.hidden && audioCtx.state !== 'running') somVolta.classList.add('show');
+  }, 700);
+}
+document.addEventListener('visibilitychange', () => document.hidden ? pausaAoSair() : voltaAoRetornar());
+window.addEventListener('pagehide', pausaAoSair);
+window.addEventListener('pageshow', voltaAoRetornar);
+somVolta.addEventListener('click', () => {
+  ensureAudio();
+  if (audioCtx) audioCtx.resume().then(() => { pausouAoSair = false; }).catch(() => {});
+  somVolta.classList.remove('show');
 });
 /* "toc" curtinho (patada e quique da bolinha) */
 function tic(freq = 900, vol = .035, len = .06) {
@@ -1975,7 +2008,7 @@ function ballInteresting() {     // os gatos só se interessam se estiver por ci
 /* pegar, arrastar e soltar (dedo ou mouse) */
 ballEl.addEventListener('pointerdown', e => {
   if (started || ball.gone) return;
-  e.preventDefault();
+  if (e.pointerType === 'mouse') e.preventDefault();
   ensureAudio();
   try { ballEl.setPointerCapture(e.pointerId); } catch (_) {}
   const [ux, uy] = toUnits(e.clientX, e.clientY);
@@ -2005,6 +2038,7 @@ function releaseBall() {
   ballEl.classList.remove('held');
 }
 ballEl.addEventListener('pointerup', releaseBall);
+['pointerup', 'touchend'].forEach(ev => ballEl.addEventListener(ev, () => { ensureAudio(); startAmbience(); }, { passive: true }));   // tocar na bolinha também liga o som
 ballEl.addEventListener('pointercancel', releaseBall);
 
 function hideBall() {
@@ -4586,6 +4620,8 @@ function s2Sounds() {
 function s2Tick() {
   if (s2.st === 'off' || s2.st === 'end') return;
   const now = performance.now() / 1000;
+  // aba escondida ou som pausado: a história fica parada (não pula para a frente ao voltar)
+  if (s2.lastNow) { const gap = now - s2.lastNow; if (gap > .25 || pausouAoSair) s2.t0 += gap; }
   s2.lt = now - s2.t0;
   // relógio da dança: só anda com a música tocando
   if (s2.st === 'dance' || s2.st === 'fade') {
