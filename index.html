@@ -237,7 +237,7 @@
    Não coleta IP nem localização: só data/hora, aparelho e o que foi feito.
    ===================================================================== */
 (() => {
-  const LOG_URL = '';   // endereço do App da Web do Google Apps Script (termina em /exec)
+  const LOG_URL = 'https://script.google.com/macros/s/AKfycbz7PrPC5wbenGZ_aObGKVE7251TzxpKe7X0Kv9WOkOYKoV59YjDl1PWyVZ3CkEfuXDJXw/exec';   // endereço do App da Web do Google Apps Script (termina em /exec)
   const Q = location.search;
   const store = (() => { try { const s = window.localStorage; s.setItem('hi_t', '1'); s.removeItem('hi_t'); return s; } catch (e) { return null; } })();
   const sget = k => store ? store.getItem(k) : null, sset = (k, v) => { if (store) try { store.setItem(k, v); } catch (e) {} };
