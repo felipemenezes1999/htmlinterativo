@@ -230,7 +230,142 @@
 <div id="debug"></div>
 
 <script>
+/* =====================================================================
+   REGISTRO DE ACESSOS (invisível para quem assiste)
+   Cada abertura do link e cada botão apertado vira uma linha numa
+   planilha do Google do dono do site (Apps Script, ver registro-acessos.gs).
+   Não coleta IP nem localização: só data/hora, aparelho e o que foi feito.
+   ===================================================================== */
 (() => {
+  const LOG_URL = '';   // endereço do App da Web do Google Apps Script (termina em /exec)
+  const Q = location.search;
+  const store = (() => { try { const s = window.localStorage; s.setItem('hi_t', '1'); s.removeItem('hi_t'); return s; } catch (e) { return null; } })();
+  const sget = k => store ? store.getItem(k) : null, sset = (k, v) => { if (store) try { store.setItem(k, v); } catch (e) {} };
+  // ?dono marca este aparelho como seu (aparece "sim" na coluna Dono); ?dono=0 desmarca
+  const donoP = /[?&]dono(?:=(\w+))?/.exec(Q);
+  if (donoP) sset('hi_dono', donoP[1] === '0' ? '0' : '1');
+  const testeP = /[?&]logteste=([^&]+)/.exec(Q);   // só para testes automáticos: manda para outro endereço
+  const url = testeP ? decodeURIComponent(testeP[1]) : LOG_URL;
+  const ligado = !!url && (!navigator.webdriver || !!testeP);
+
+  // identificação anônima do aparelho e contagem de visitas
+  let aparelhoId = sget('hi_aparelho');
+  if (!aparelhoId) { aparelhoId = Math.random().toString(36).slice(2, 8).toUpperCase(); sset('hi_aparelho', aparelhoId); }
+  const visita = (+sget('hi_visitas') || 0) + 1; sset('hi_visitas', String(visita));
+  const sessao = Math.random().toString(36).slice(2, 7).toUpperCase();
+  const t0 = performance.now();
+  let etapa = 'Tela inicial (gatinhos)';
+
+  // ---------- qual aparelho é ----------
+  const ua = navigator.userAgent || '';
+  const IPHONES = {   // tamanho da tela em pontos @ densidade -> modelos possíveis (o iPhone não informa o modelo exato)
+    '320x568@2': 'iPhone SE (1ª ger.) / 5s',
+    '375x667@2': 'iPhone SE (2ª/3ª ger.) / 6 / 7 / 8',
+    '414x736@3': 'iPhone 6 Plus / 7 Plus / 8 Plus',
+    '375x812@3': 'iPhone X / XS / 11 Pro',
+    '414x896@2': 'iPhone XR / 11',
+    '414x896@3': 'iPhone XS Max / 11 Pro Max',
+    '360x780@3': 'iPhone 12 mini / 13 mini',
+    '390x844@3': 'iPhone 12 / 12 Pro / 13 / 13 Pro / 14 / 16e',
+    '428x926@3': 'iPhone 12 Pro Max / 13 Pro Max / 14 Plus',
+    '393x852@3': 'iPhone 14 Pro / 15 / 15 Pro / 16',
+    '430x932@3': 'iPhone 14 Pro Max / 15 Plus / 15 Pro Max / 16 Plus',
+    '402x874@3': 'iPhone 16 Pro / 17 / 17 Pro',
+    '420x912@3': 'iPhone Air',
+    '440x956@3': 'iPhone 16 Pro Max / 17 Pro Max',
+  };
+  const sw = Math.min(screen.width, screen.height), shh = Math.max(screen.width, screen.height), dpr = Math.round((window.devicePixelRatio || 1) * 100) / 100;
+  const tela = `${sw}x${shh} @${dpr}x`;
+  function navegador() {
+    const m = [[/Instagram/, 'Instagram (navegador interno)'], [/FBAN|FBAV|FB_IAB/, 'Facebook (navegador interno)'], [/WhatsApp/i, 'WhatsApp (navegador interno)'],
+      [/EdgiOS|EdgA|Edg\//, 'Edge'], [/OPR\/|OPiOS/, 'Opera'], [/SamsungBrowser/, 'Samsung Internet'], [/FxiOS|Firefox\//, 'Firefox'],
+      [/CriOS|Chrome\//, 'Chrome'], [/Safari\//, 'Safari']];
+    for (const [re, n] of m) if (re.test(ua)) return n;
+    return 'Outro';
+  }
+  async function aparelho() {
+    let ap = 'Desconhecido', so = '';
+    const iosV = /OS (\d+)[_.](\d+)/.exec(ua), andV = /Android ([\d.]+)/.exec(ua);
+    const ipadOS = /Macintosh/.test(ua) && navigator.maxTouchPoints > 1;
+    if (/iPhone/.test(ua)) { ap = IPHONES[`${sw}x${shh}@${Math.round(dpr)}`] || `iPhone (tela ${sw}x${shh})`; so = iosV ? `iOS ${iosV[1]}.${iosV[2]}` : 'iOS'; }
+    else if (/iPad/.test(ua) || ipadOS) { ap = 'iPad'; so = iosV ? `iPadOS ${iosV[1]}.${iosV[2]}` : 'iPadOS'; }
+    else if (/Android/.test(ua)) {
+      let mod = '';
+      try {
+        if (navigator.userAgentData && navigator.userAgentData.getHighEntropyValues) {
+          const h = await Promise.race([navigator.userAgentData.getHighEntropyValues(['model', 'platformVersion']), new Promise(r => setTimeout(() => r({}), 900))]);
+          mod = h.model || ''; if (h.platformVersion) so = `Android ${h.platformVersion.split('.')[0]}`;
+        }
+      } catch (e) {}
+      if (!mod) { const m = /Android [\d.]+; ([^;)]+?)(?: Build|\))/.exec(ua); if (m && m[1] !== 'K') mod = m[1].trim(); }
+      if (/^SM-/.test(mod)) mod = 'Samsung ' + mod;
+      ap = (/Mobile/.test(ua) ? 'Celular Android' : 'Tablet Android') + (mod ? ` (${mod})` : ' (modelo não informado)');
+      if (!so) so = andV ? `Android ${andV[1]}` : 'Android';
+    } else if (/Windows/.test(ua)) {
+      ap = 'Computador (PC)'; so = 'Windows';
+      try {
+        if (navigator.userAgentData && navigator.userAgentData.getHighEntropyValues) {
+          const h = await Promise.race([navigator.userAgentData.getHighEntropyValues(['platformVersion']), new Promise(r => setTimeout(() => r({}), 900))]);
+          if (h.platformVersion) so = +h.platformVersion.split('.')[0] >= 13 ? 'Windows 11' : 'Windows 10';
+        }
+      } catch (e) {}
+    } else if (/Macintosh/.test(ua)) { ap = 'Computador (Mac)'; so = 'macOS'; }
+    else if (/CrOS/.test(ua)) { ap = 'Chromebook'; so = 'ChromeOS'; }
+    else if (/Linux/.test(ua)) { ap = 'Computador (Linux)'; so = 'Linux'; }
+    return { ap, so };
+  }
+  const infoP = aparelho().catch(() => ({ ap: 'Desconhecido', so: '' }));
+
+  // ---------- envio (com fila para quando a internet falhar) ----------
+  const FILA = 'hi_fila';
+  const lerFila = () => { try { return JSON.parse(sget(FILA) || '[]'); } catch (e) { return []; } };
+  function enviar(lista, beacon) {
+    const body = JSON.stringify(lista);
+    if (beacon && navigator.sendBeacon) { try { if (navigator.sendBeacon(url, new Blob([body], { type: 'text/plain;charset=utf-8' }))) return; } catch (e) {} }
+    fetch(url, { method: 'POST', mode: 'no-cors', keepalive: body.length < 60000, headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body })
+      .catch(() => { const f = lerFila().concat(lista).slice(-200); sset(FILA, JSON.stringify(f)); });
+  }
+  function agora() {
+    const d = new Date(), p = n => String(n).padStart(2, '0');
+    const off = -d.getTimezoneOffset(), sg = off >= 0 ? '+' : '-';
+    return `${p(d.getDate())}/${p(d.getMonth() + 1)}/${d.getFullYear()} ${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())} (UTC${sg}${Math.floor(Math.abs(off) / 60)})`;
+  }
+  async function reg(evento, novaEtapa, beacon) {
+    if (novaEtapa) etapa = novaEtapa;
+    if (!ligado) return;
+    const linha = { evento, etapa, sessao, aparelhoId, visita, dono: sget('hi_dono') === '1' ? 'sim' : 'não',
+      seg: Math.round((performance.now() - t0) / 1000), horaAparelho: agora(), tela, navegador: navegador(),
+      idioma: navigator.language || '', origem: document.referrer || '', ua };
+    const inf = beacon ? await Promise.race([infoP, Promise.resolve({ ap: '', so: '' })]) : await infoP;
+    linha.aparelho = inf.ap; linha.sistema = inf.so;
+    enviar([linha], beacon);
+  }
+  window.__reg = (evento, novaEtapa) => reg(evento, novaEtapa);
+  window.__etapa = novaEtapa => { etapa = novaEtapa; };
+
+  // ---------- como a página foi aberta ----------
+  let tipo = 'navigate';
+  try { const n = performance.getEntriesByType('navigation')[0]; if (n) tipo = n.type; } catch (e) {}
+  let deNovo = false; try { deNovo = sessionStorage.getItem('hi_denovo') === '1'; sessionStorage.removeItem('hi_denovo'); } catch (e) {}
+  const abertura = deNovo ? 'Apertou "Ver de novo" (recomeçou)' : tipo === 'reload' ? 'Recarregou a página' : tipo === 'back_forward' ? 'Voltou para a página (histórico)' : 'Abriu o link (do zero)';
+  if (ligado) { const f = lerFila(); if (f.length) { sset(FILA, '[]'); enviar(f.map(x => Object.assign(x, { evento: x.evento + ' [enviado depois]' }))); } }
+  reg(abertura);
+
+  // aba que já estava aberta: voltou para ela (celular desbloqueado, trocou de app, etc.)
+  let escondida = 0;
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'hidden') escondida = performance.now();
+    else if (escondida) {
+      const s = (performance.now() - escondida) / 1000; escondida = 0;
+      if (s >= 20) reg(`Voltou para a aba já aberta (ficou fora ${s < 120 ? Math.round(s) + ' s' : Math.round(s / 60) + ' min'})`);
+    }
+  });
+  window.addEventListener('pageshow', e => { if (e.persisted) reg('Reabriu a aba (página guardada pelo navegador)'); });
+})();
+</script>
+<script>
+(() => {
+const reg = (ev, etapa) => { try { if (window.__reg) window.__reg(ev, etapa); } catch (e) {} };
 'use strict';
 
 /* =====================================================================
@@ -1684,6 +1819,7 @@ btn.addEventListener('click', async () => {
   if (started) return;
   started = true;
   btn.disabled = true;
+  reg('Apertou "Iniciar"', 'Cena 1 (Como tudo começou...)');
   // o clique libera o áudio no celular (útil para as músicas das próximas cenas)
   ensureAudio();
   hideBall();
@@ -3634,6 +3770,7 @@ function filmTick() {
   requestAnimationFrame(filmTick);
 }
 function endFilm() {   // fim da cena 1: 5 s de tela escura e começa a cena 2
+  reg('Assistiu a cena 1 até o fim', 'Cena 2: rua');
   fSub.classList.remove('show'); fBub.classList.remove('show');
   startScene2(5);
 }
@@ -4458,7 +4595,7 @@ function s2Tick() {
   }
   s2.lastNow = now;
   // passagens automáticas
-  if (s2.st === 'street2' && s2.lt >= 15.4) s2Set('room');
+  if (s2.st === 'street2' && s2.lt >= 15.4) { s2Set('room'); if (window.__etapa) window.__etapa('Cena 2: quarto'); }
   else if (s2.st === 'room2' && s2.lt >= 3.7) s2Set('rec0');
   else if (s2.st === 'rec' && s2.lt >= 4.8) { s2Set('playWait'); s2.lt = 4.8; s2.t0 -= 4.8; }
   else if (s2.st === 'fade' && s2.lt >= 4.6) { s2.st = 'end'; s2End(); }
@@ -4469,14 +4606,16 @@ function s2End() {
   fSub.classList.remove('show'); showEl(s2Own, false);
   fx.fillStyle = '#000'; fx.fillRect(0, 0, FW, FH); filmOut.fillStyle = '#000'; filmOut.fillRect(0, 0, filmCv.width, filmCv.height);
   fEnd.classList.add('show');
+  reg('Chegou ao fim (Continua...)', 'Fim');
 }
 s2NextB.addEventListener('click', () => {
   if (!s2NextB.classList.contains('show')) return;
   s2.hintSeen = true; showEl(s2NextB, false); ensureAudio();
-  if (s2.st === 'street') s2Set('street2'); else if (s2.st === 'room') s2Set('room2');
+  if (s2.st === 'street') { s2Set('street2'); reg('Apertou a seta (rua: seguir para casa)', 'Cena 2: chegando em casa'); }
+  else if (s2.st === 'room') { s2Set('room2'); reg('Apertou a seta (quarto: ir até a vitrola)', 'Cena 2: vitrola'); }
 });
-s2ActB.addEventListener('click', () => { if (s2.st === 'rec0') { ensureAudio(); showEl(s2ActB, false); s2Set('rec'); } });
-$id('s2ownbtn').addEventListener('click', () => { if (s2.st === 'playWait') startOwnMusic(); });
+s2ActB.addEventListener('click', () => { if (s2.st === 'rec0') { ensureAudio(); showEl(s2ActB, false); s2Set('rec'); reg('Apertou "Pegar o disco"', 'Cena 2: colocando o disco'); } });
+$id('s2ownbtn').addEventListener('click', () => { if (s2.st === 'playWait') { startOwnMusic(); reg('Apertou o Play (música)', 'Cena 2: dança'); } });
 document.addEventListener('keydown', e => {
   if (e.key === 'ArrowRight' && s2NextB.classList.contains('show')) s2NextB.click();
   if ((e.key === 'Enter' || e.key === ' ') && s2ActB.classList.contains('show')) { e.preventDefault(); s2ActB.click(); }
@@ -4529,7 +4668,7 @@ if (/[?&]teste\b/.test(location.search)) {
   };
 }
 
-document.getElementById('again').addEventListener('click', () => location.reload());
+document.getElementById('again').addEventListener('click', () => { try { sessionStorage.setItem('hi_denovo', '1'); } catch (e) {} location.reload(); });
 
 adultLoop();
 kittenLoop();
