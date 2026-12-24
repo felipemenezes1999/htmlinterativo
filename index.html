@@ -99,11 +99,12 @@
     transition:background .2s ease,transform .15s ease,opacity .5s ease;
     transform-origin:50% 100%;
   }
-  #cenas{display:flex;gap:10px;width:calc(var(--p) * 80);max-width:100%;margin-top:14px}
-  #cenas button{flex:1;height:46px;border:1px solid rgba(242,238,232,.28);border-radius:13px;background:transparent;
-    color:var(--txt);font:inherit;font-size:16px;cursor:pointer;transition:background .2s ease}
-  #cenas button:active{background:rgba(242,238,232,.14)}
-  #cenas button:focus-visible{outline:2px solid #fff;outline-offset:3px}
+  #cenas{position:absolute;top:calc(100% + 100px);left:0;right:0;display:flex;justify-content:center;gap:6px}   /* discreto, abaixo da bolinha */
+  #cenas button{border:0;background:none;color:var(--txt);opacity:.38;font:inherit;font-size:13px;padding:11px 14px;cursor:pointer}
+  #cenas button:active{opacity:.8}
+  #cenas button:focus-visible{outline:1px solid #fff;outline-offset:-4px}
+  @media (hover:hover){#cenas button:hover{opacity:.7}}
+  @media (max-height:540px) and (orientation:landscape){#cenas{top:auto;bottom:0;left:calc(100% + 8px);right:auto;flex-direction:column;gap:0;white-space:nowrap}}
   #startBtn:active{background:var(--btn-press);transform:scale(.98)}
   #startBtn:focus-visible{outline:2px solid #fff;outline-offset:3px}
 
@@ -1954,8 +1955,8 @@ let BB = null;   // limites atuais (palco, paredes, chão da página)
 
 function ballBounds() {
   const sr = document.getElementById('stage').getBoundingClientRect();
-  const br = document.getElementById('cenas').getBoundingClientRect();   // o chão fica abaixo dos botões das cenas
-  const groundPx = Math.min(br.bottom + 44, window.innerHeight - 18 - BALL_R * P);
+  const br = btn.getBoundingClientRect();
+  const groundPx = Math.min(br.bottom + 64, window.innerHeight - 18 - BALL_R * P);
   return {
     sr,
     xmin: -sr.left / P + BALL_R,
