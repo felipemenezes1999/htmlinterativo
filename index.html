@@ -4763,7 +4763,10 @@ function nPerson(k, x, y, o = {}) {
     if (G) { U(lx, 12, 2, 5, near ? p.skin : p.skinSh); U(lx, 13, 1, 1, NX.inkG); U(lx + 1, 15, 1, 1, NX.inkG); if (near) U(lx, 16, 1, 1, NX.inkG); }
     else { U(lx, 12, 2, 2, near ? NX.creamSh : '#b8a886'); U(lx, 14, 2, 2, NX.ink); U(lx + (near ? 1 : 0), 14, 1, 1, NX.ink2); if (watch) { U(lx, 16, 2, 1, NX.watch); U(lx + 1, 16, 1, 1, NX.watchHi); U(lx, 17, 2, 1, p.skin); } else { U(lx, 16, 2, 1, near ? p.skin : p.skinSh); } }
   };
-  const head = (view, flip) => fgrid(headGrid(k, view, { talk: o.talk }), x - 6, top, headPal(p), flip);
+  const head = (view, flip) => {
+    const hx = o.hx || 0, hy = o.hy || 0; fgrid(headGrid(k, view, { talk: o.talk, eyes: o.eyes }), x - 6 + hx, top + hy, headPal(p), flip);
+    if (o.eyes === 'closed' && view === 'side') [6, 9].forEach(c => fpx((dir > 0 ? x - 6 + c : x + 5 - c) + hx, top + 6 + hy, 2, 1, EYE));
+  };
   if (side) {
     if (G) { U(0, 10, 4, 8, p.hairL); U(1, 11, 1, 6, p.hairLHi); }
     if (o.arm !== 'hug') armDown(1, false, !G && dir > 0);
@@ -4852,7 +4855,7 @@ const SET_NATAL = makeSet(RN_W, 192, r => {
   // porta de saída
   r(243, 88, 24, 62, '#efe5d2'); r(246, 91, 21, 59, '#161d44'); r(246, 128, 21, 22, '#2a3150'); r(249, 98, 1, 1, '#dfe6ff'); r(258, 106, 1, 1, '#dfe6ff'); r(263, 95, 1, 1, '#dfe6ff');
   // presentes embaixo da árvore
-  [[128, 143, 12, 10, '#2f79b8', '#f4d35e'], [139, 147, 10, 7, '#c92a38', '#fbf5ea'], [165, 145, 13, 9, '#3a8f5a', '#e34b52'], [177, 148, 8, 6, '#8d55b0', '#f4d35e'], [134, 137, 8, 6, '#e8a33a', '#c92a38']].forEach(([x, y, w, h, c, f]) => {
+  [[128, 143, 12, 10, '#2f79b8', '#f4d35e'], [139, 147, 10, 7, '#2a9c98', '#fbf5ea'], [165, 145, 13, 9, '#3a8f5a', '#e34b52'], [177, 148, 8, 6, '#8d55b0', '#f4d35e'], [134, 137, 8, 6, '#e8a33a', '#c92a38']].forEach(([x, y, w, h, c, f]) => {
     r(x, y, w, h, c); r(x, y + h - 1, w, 1, 'rgba(0,0,0,.25)'); r(x + (w >> 1) - 1, y, 2, h, f); r(x, y + (h >> 1), w, 1, f); r(x + (w >> 1) - 3, y - 2, 2, 2, f); r(x + (w >> 1) + 1, y - 2, 2, 2, f); });
 });
 const MESA_DY = 18;   // tampo na altura da cintura de quem está em pé
@@ -4900,7 +4903,7 @@ function sala3(t) {
   else { G.v = 'R'; G.arm = 'hold'; G.bottle = true; G.x = lerp(106, N_MEET - 8, seg(t, TN.turn + .3, TN.meet)); G.walk = t > TN.turn + .3 && t < TN.meet; }
   F.x = lerp(N_MEET + 58, N_MEET + 8, seg(t, TN.turn - .3, TN.meet)); F.walk = t < TN.meet;
   const hug = t >= TN.hug0 && t < TN.hug1;
-  if (t >= TN.meet) { const u = seg(t, TN.meet, TN.hug0) - seg(t, TN.hug1 - .2, TN.hug1 + .2); G.x = N_MEET - 8 + 4 * u; F.x = N_MEET + 8 - 4 * u; }
+  if (t >= TN.meet) { const u = seg(t, TN.meet, TN.hug0) - seg(t, TN.hug1 - .2, TN.hug1 + .2); G.x = N_MEET - 8 + 5 * u; F.x = N_MEET + 8 - 6 * u; }   // abraço bem colado
   if (t >= TN.out) { const u = t - TN.out; F.v = 'R'; F.x = N_MEET + 8 + 15 * u; G.x = N_MEET - 8 + 15 * Math.max(0, u - .2); F.walk = true; G.walk = u > .2; }
   G.step = st; F.step = 1 - st;
   const sp = N_SUBS.find(s => t >= s[0] && t < s[1] - .35); if (sp && Math.floor(t * 7) % 2 === 0) (sp[2] === 'gabi' ? G : F).talk = true;
@@ -4909,6 +4912,7 @@ function sala3(t) {
   else if (t < TN.turn + .9) cam = { x: 68, y: 78, z: 2 };
   else if (t < TN.meet - 1.7) cam = { x: F.x - 30, y: 78, z: 2 };
   else if (t < TN.hug0 + .7) cam = { x: N_MEET - 27, y: 78, z: 2 };
+  else if (t >= TN.hug0 + 1.7 && t < TN.hug1 - .2) cam = { x: N_MEET - 14, y: 129, z: 4 };   // bem de perto no abraço
   else if (t < TN.hug1 + 5.6) cam = { x: N_MEET - 18, y: 124, z: 3 };
   else if (t < TN.out) cam = { x: N_MEET - 27, y: 78, z: 2 };
   else cam = { x: lerp(N_MEET - 54, RN_W - 108, ease(seg(t, TN.out, TN.out + 2.6))), y: 0, z: 1 };
@@ -4934,12 +4938,12 @@ function sala3(t) {
   if (goC > 0) { nCat('gata', cw, 176 + 17 * goC, 156); nCat('gato', cw, 118 + 19 * goC, 158); }
   else { const pl = Math.floor(t * 2.5) % 4; nCat('gata', pl === 0 ? 'walk2' : 'walk1', 184 + (pl === 3 ? 1 : 0), 157, true); const bx = 172 - (pl < 2 ? 0 : 1); fpx(bx, 153, 4, 4, '#e34b52'); fpx(bx + 1, 153, 1, 1, '#fff'); nCat('gato', 'sit', 118, 158); }
   const all = [['fil', F], ['gabi', G]];
-  if (hug) { G.arm = F.arm = 'hug'; }
+  if (hug) { G.arm = F.arm = 'hug'; G.hx = -1; G.hy = 1; F.hx = 1; if (t > TN.hug0 + .5 && t < TN.hug1 - .35) G.eyes = F.eyes = 'closed'; }
   for (const [k, o] of all) nPerson(k, o.x, o.y, o);
   if (hug) {                                              // braços do abraço
     const gx = Math.round(G.x), fxx = Math.round(F.x), y = RN_Y - 24, b = Math.sin(t * 1.6) > .6 ? 1 : 0;
     nBottle(fxx + 7, y + 19); fpx(gx + 1, y + 12 , fxx - gx + 5, 2, PEOPLE.gabi.skin); fpx(gx + 3, y + 12, 1, 1, NX.inkG); fpx(gx + 6, y + 13, 1, 1, NX.inkG); fpx(gx + 9, y + 12, 1, 1, NX.inkG); fpx(fxx + 6, y + 12, 2, 2, PEOPLE.gabi.skinSh);
-    fpx(fxx - 2, y + 15 , 3, 2, NX.creamSh); fpx(gx - 3, y + 15 + 0, fxx - gx + 1, 2, NX.ink); [0, 3, 5].forEach(a => fpx(gx - 2 + a, y + 15 + a % 2, 1, 1, NX.ink2)); fpx(gx - 5, y + 15, 2, 2, NX.watch); fpx(gx - 5, y + 15, 1, 1, NX.watchHi); fpx(gx - 7, y + 15, 2, 2, PEOPLE.fil.skin); if (b) fpx(gx - 7, y + 17, 1, 1, PEOPLE.fil.skinSh);
+    fpx(fxx - 2, y + 15 , 3, 2, NX.creamSh); fpx(gx - 3, y + 15 + 0, fxx - gx + 1, 2, NX.ink); [0, 2, 4].forEach(a => fpx(gx - 2 + a, y + 15 + a % 2, 1, 1, NX.ink2)); fpx(gx - 5, y + 15, 2, 2, NX.watch); fpx(gx - 5, y + 15, 1, 1, NX.watchHi); fpx(gx - 7, y + 15, 2, 2, PEOPLE.fil.skin); if (b) fpx(gx - 7, y + 17, 1, 1, PEOPLE.fil.skinSh);
   }
   // sentados à mesa, na frente
   [[24, '#8a8078', '#a9a098', '#7a3450', '#5f2840', { bun: 1 }], [43, '#33231b', '#4d382c', '#2f5d86', '#244868', {}], [62, '#4a3022', '#6b4934', '#c9b458', '#a8943f', { long: 1 }], [81, '#241812', '#3e2c22', '#b0483a', '#8d372c', { hat: 1 }]].forEach(([x, a, b, c, d, o], i) => {
@@ -5039,14 +5043,14 @@ function backFil(cx, y0) {                                // Filipe de costas (g
   R(-11, 9, 2, 4, p.skin); R(9, 9, 2, 4, p.skinSh);
 }
 function backGabi(cx, y0, t, lean = 0) {   // lean: 0 reta .. 1 com a cabeça no ombro dele
-  cx -= Math.round(4 * lean);
+  cx -= Math.round(7 * lean);   // chega mais perto dele
   const p = PEOPLE.gabi, R = (a, b, w, h, c) => fpx(cx + a, y0 + b, w, h, c);
   R(9, 24, 5, 13, p.skin); R(10, 33, 5, 10, p.skin); R(13, 25, 1, 18, p.skinSh); R(11, 42, 4, 6, p.skin); R(11, 47, 6, 2, p.skinSh);                                       // braço direito com tatuagens
   [[10, 27], [11, 28], [10, 29], [12, 29], [11, 33], [12, 34], [11, 35], [13, 36], [11, 38], [12, 40], [12, 41], [13, 43]].forEach(([a, b]) => R(a, b, 1, 1, NX.inkG)); R(10, 28, 3, 1, NX.inkG); R(11, 34, 3, 1, NX.inkG);
   R(-13, 24, 4, 14, p.skin); [[-12, 28], [-11, 29], [-12, 31], [-11, 34]].forEach(([a, b]) => R(a, b, 1, 1, NX.inkG));
   [14, 18, 20].forEach((w, i) => R(-(w >> 1), 20 + i, w, 1, p.skin)); R(-10, 23, 20, 4, p.skin); R(-10, 26, 20, 14, NX.red); R(-8, 23, 2, 4, NX.red); R(6, 23, 2, 4, NX.red); R(6, 27, 4, 13, NX.redSh); R(-10, 38, 20, 1, NX.redSh); R(-13, 40, 26, 5, NX.red); R(-15, 44, 29, 5, NX.red); R(-15, 48, 29, 1, NX.redSh); [-9, -2, 6].forEach(a => R(a, 41, 1, 7, NX.redSh)); R(8, 24, 1, 1, NX.inkG); R(9, 25, 1, 1, NX.inkG);
   const w = Math.sin(t * 1.2) > .5 ? 1 : 0;
-  const tilt = i => Math.round(lean * (i < 20 ? -7 + i * .22 : -2.6 + (i - 20) * .22)), hdy = Math.round(lean * 4);      // cabeça inclina e desce; o cabelo cai reto
+  const tilt = i => Math.round(lean * (i < 20 ? -9 + i * .2 : -5 + (i - 20) * .4)), hdy = Math.round(lean * 7);      // cabeça inclina e desce; o cabelo cai reto
   const H = (a, b, ww, h, c) => { for (let k = 0; k < h; k++) R(a + tilt(b + k), b + k + hdy, ww, 1, c); };
   [8, 13, 16, 18, 19, 20, 20, 20, 20, 21, 21, 21, 21, 21, 21, 20, 20, 20, 19, 19, 19, 18, 18, 18, 17, 17, 17, 16, 16, 15, 14, 12].forEach((v, i) => H(-Math.ceil(v / 2) + (i > 26 ? w : 0), i, v, 1, i < 10 ? p.hair : i < 14 ? '#6d5038' : p.hairL));
   H(-5, 2, 7, 1, p.hairHi); H(-1, 4, 7, 1, p.hairHi); H(0, 1, 1, 9, '#2f2018'); [[-7, 12, 13], [-3, 15, 14], [2, 13, 16], [6, 14, 11]].forEach(([a, b, h]) => H(a, b, 1, h, p.hairLHi)); [[-5, 14, 12], [4, 12, 13]].forEach(([a, b, h]) => H(a, b, 1, h, '#86633f'));
