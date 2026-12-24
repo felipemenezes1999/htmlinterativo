@@ -4805,6 +4805,7 @@ function nPerson(k, x, y, o = {}) {
     S(3, 11, 6, 5, NX.red); S(2, 16, 8, 2, NX.red); S(1, 18, 10, o.sit ? 1 : 2, NX.red); S(3, 15, 6, 1, NX.redSh); S(1, 18 + (o.sit ? 0 : 1), 10, 1, NX.redSh);
     if (!back) { S(3, 11, 6, 1, p.skin); S(5, 12, 2, 1, p.skin); S(3, 11, 1, 1, NX.red); S(8, 11, 1, 1, NX.red); S(7, 11, 1, 1, NX.inkG); S(6, 11, 1, 1, NX.inkG); S(7, 12, 1, 1, '#8d3a48'); }
     [[1, p.skin], [9, p.skinSh]].forEach(([a, c]) => { S(a, 12, 2, 5, c); S(a, 13, 1, 1, NX.inkG); S(a + 1, 15, 1, 1, NX.inkG); });
+    if (!back && o.bottle) { nBottle(x + 4, top + 21); S(9, 16, 3, 1, p.skin); }      // garrafa na mão, de frente
   } else {
     S(2, 11, 8, 7, NX.cream); S(3, 18, 6, 1, NX.pants); S(2, 17, 8, 1, NX.creamSh);
     if (!back) { S(4, 11, 1, 1, NX.creamHi); S(7, 11, 1, 1, NX.creamHi); S(5, 11, 2, 1, p.skin); S(5, 12, 2, 5, NX.creamHi); [12, 14, 16].forEach(b => S(6, b, 1, 1, NX.btn)); }
@@ -4860,7 +4861,7 @@ const SET_NATAL = makeSet(RN_W, 192, r => {
   // porta de saída
   r(243, 88, 24, 62, '#efe5d2'); r(246, 91, 21, 59, '#161d44'); r(246, 128, 21, 22, '#2a3150'); r(249, 98, 1, 1, '#dfe6ff'); r(258, 106, 1, 1, '#dfe6ff'); r(263, 95, 1, 1, '#dfe6ff');
   // presentes embaixo da árvore
-  [[128, 143, 12, 10, '#2f79b8', '#f4d35e'], [139, 147, 10, 7, '#2a9c98', '#fbf5ea'], [165, 145, 13, 9, '#3a8f5a', '#e34b52'], [177, 148, 8, 6, '#8d55b0', '#f4d35e'], [134, 137, 8, 6, '#e8a33a', '#c92a38']].forEach(([x, y, w, h, c, f]) => {
+  [[128, 143, 12, 10, '#2f79b8', '#f4d35e'], [148, 147, 9, 7, '#2a9c98', '#fbf5ea'], [165, 145, 13, 9, '#3a8f5a', '#e34b52'], [177, 148, 8, 6, '#8d55b0', '#f4d35e'], [134, 137, 8, 6, '#e8a33a', '#c92a38']].forEach(([x, y, w, h, c, f]) => {
     r(x, y, w, h, c); r(x, y + h - 1, w, 1, 'rgba(0,0,0,.25)'); r(x + (w >> 1) - 1, y, 2, h, f); r(x, y + (h >> 1), w, 1, f); r(x + (w >> 1) - 3, y - 2, 2, 2, f); r(x + (w >> 1) + 1, y - 2, 2, 2, f); });
 });
 const MESA_DY = 18;   // tampo na altura da cintura de quem está em pé
@@ -4901,7 +4902,7 @@ function nLights(x0, x1, y, sag, n, t) {               // varal de luzinhas
 }
 const N_MEET = 152;
 function sala3(t) {
-  const G = { v: 'L', y: RN_Y }, F = { v: 'L', y: RN_Y }, st = Math.floor(t * 4) % 2;
+  const G = { v: 'L', y: RN_Y }, F = { v: 'L', y: RN_Y }, st = Math.floor(t * (t > TN.out ? 6 : 4)) % 2;   // passo mais rápido ao sair
   // Gabriela
   if (t < TN.table) { G.x = lerp(148, 106, clamp((t - 1) / (TN.table - 1), 0, 1)); G.walk = t > 1; }
   else if (t < TN.turn) { G.x = 106; G.arm = t > TN.table + .4 ? (t < TN.grab + .3 ? 'reach' : 'hold') : null; G.bottle = t > TN.grab + .3; }
@@ -4909,7 +4910,7 @@ function sala3(t) {
   F.x = lerp(N_MEET + 58, N_MEET + 8, seg(t, TN.turn - .3, TN.meet)); F.walk = t < TN.meet;
   const hug = t >= TN.hug0 && t < TN.hug1;
   if (t >= TN.meet) { const u = seg(t, TN.meet, TN.hug0) - seg(t, TN.hug1 - .2, TN.hug1 + .2); G.x = N_MEET - 8 + 5 * u; F.x = N_MEET + 8 - 6 * u; }   // abraço bem colado
-  if (t >= TN.out) { const u = t - TN.out; F.v = 'R'; F.x = N_MEET + 8 + 15 * u; G.x = N_MEET - 8 + 15 * Math.max(0, u - .2); F.walk = true; G.walk = u > .2; }
+  if (t >= TN.out) { const u = t - TN.out; F.v = 'R'; F.x = N_MEET + 8 + 27 * u; G.x = N_MEET - 8 + 27 * Math.max(0, u - .2); F.walk = true; G.walk = u > .2; }
   G.step = st; F.step = 1 - st;
   const sp = N_SUBS.find(s => t >= s[0] && t < s[1] - .35); if (sp && Math.floor(t * 7) % 2 === 0) (sp[2] === 'gabi' ? G : F).talk = true;
   // câmera
@@ -4940,7 +4941,7 @@ function sala3(t) {
   { const [a, b] = wf(127, 135).map(Math.round), w = 59, h = 19; if (cam.z) fx.drawImage(SET_NATAL, 127, 143, w, 11, a, Math.round(b + 8 * cam.z), w * cam.z, 11 * cam.z); }
   // gatos: ele sentado perto dos presentes; ela brinca com uma bolinha caída da árvore
   const goC = Math.max(0, t - TN.out - .5), cw = Math.floor(t * 6) % 2 ? 'walk1' : 'walk2';
-  if (goC > 0) { nCat('gata', cw, 176 + 17 * goC, 156); nCat('gato', cw, 118 + 19 * goC, 158); }
+  if (goC > 0) { nCat('gata', cw, 176 + 24 * goC, 156); nCat('gato', cw, 118 + 30 * goC, 158); }
   else { const pl = Math.floor(t * 2.5) % 4; nCat('gata', pl === 0 ? 'walk2' : 'walk1', 184 + (pl === 3 ? 1 : 0), 157, true); const bx = 172 - (pl < 2 ? 0 : 1); fpx(bx, 153, 4, 4, '#e34b52'); fpx(bx + 1, 153, 1, 1, '#fff'); nCat('gato', 'sit', 118, 158); }
   const all = [['fil', F], ['gabi', G]];
   if (hug) { G.arm = F.arm = 'hug'; G.hx = -1; G.hy = 1; F.hx = 1; if (t > TN.hug0 + .5 && t < TN.hug1 - .35) G.eyes = F.eyes = 'closed'; }
@@ -5124,7 +5125,7 @@ function carimba(k, at, fn) { if (s3.t >= at && !s3.cues.has(k)) { s3.cues.add(k
 function boomN(v) { sN(.7, 'lowpass', 260, .6, .5 * v, .004, 0, 60); sT(95, 38, .5, .34 * v); sN(.9, 'highpass', 3200, .5, .035 * v, .05, .12); }
 function sons3(t) {
   NOITE.forEach(([b, f], i) => carimba('n' + i, 1 + b * .62, () => { const v = t > 28.5 ? .4 : 1; sT(f * 2, f * 2, .9, .028 * v); sT(f * 4, f * 4, .5, .008 * v); }));
-  const wk = (t > 1 && t < TN.table) || (t > TN.turn + .3 && t < TN.meet) || (t > TN.out && t < TN.fadeIn1) || (t > TN.st + .3 && t < TN.sit), k = wk ? Math.floor(t * 4) : -1;
+  const wk = (t > 1 && t < TN.table) || (t > TN.turn + .3 && t < TN.meet) || (t > TN.out && t < TN.fadeIn1) || (t > TN.st + .3 && t < TN.sit), k = wk ? Math.floor(t * (t > TN.out && t < TN.st ? 6 : 4)) : -1;
   if (k !== s3.step) { s3.step = k; if (k >= 0) SFX.step(.8, t < TN.st); }
   carimba('garrafa', TN.grab, () => { sT(520, 380, .08, .05); sN(.05, 'bandpass', 1800, 1, .05); });
   carimba('porta', TN.fadeIn1 - .4, () => SFX.creak(.5, 200));
@@ -5141,7 +5142,9 @@ function sons3(t) {
 
 /* ---------- controle da cena 3 ---------- */
 const NATAL_URL = 'natal.mp3';
-async function prepare3() {
+let prep3 = null;
+const prepare3 = () => prep3 || (prep3 = carrega3());      // uma vez só, mesmo se for chamada de novo
+async function carrega3() {
   await s2Prepare();
   if (!s3.song && audioCtx) try {
     const r = await fetch(NATAL_URL); if (!r.ok) throw new Error('HTTP ' + r.status); const ab = await r.arrayBuffer();
@@ -5171,7 +5174,7 @@ async function startScene3(delay = 5, at = 0) {
   fTitle.textContent = 'Noite de Natal...'; handBuild(); handDraw(0);
   requestAnimationFrame(tick3);
 }
-window.addEventListener('resize', () => { if (s3.on) filmResize(); });
+window.addEventListener('resize', () => { if (!filmEl.classList.contains('hidden')) filmResize(); });   // vale para as 3 cenas, até durante o carregamento
 
 /* testes: ?filme (vai direto para a cena) ou ?filme=40 (começa aos 40 s) */
 const FILM_PARAM = /[?&]filme(?:=(\d+(?:\.\d+)?))?/.exec(location.search);
