@@ -99,6 +99,11 @@
     transition:background .2s ease,transform .15s ease,opacity .5s ease;
     transform-origin:50% 100%;
   }
+  #cenas{display:flex;gap:10px;width:calc(var(--p) * 80);max-width:100%;margin-top:14px}
+  #cenas button{flex:1;height:46px;border:1px solid rgba(242,238,232,.28);border-radius:13px;background:transparent;
+    color:var(--txt);font:inherit;font-size:16px;cursor:pointer;transition:background .2s ease}
+  #cenas button:active{background:rgba(242,238,232,.14)}
+  #cenas button:focus-visible{outline:2px solid #fff;outline-offset:3px}
   #startBtn:active{background:var(--btn-press);transform:scale(.98)}
   #startBtn:focus-visible{outline:2px solid #fff;outline-offset:3px}
 
@@ -212,6 +217,10 @@
       <div class="cat" id="adult"><div class="cy"><div class="bubble"></div><div class="cb"><canvas></canvas></div></div></div>
     </div>
     <button id="startBtn" type="button">Iniciar</button>
+    <div id="cenas" role="group" aria-label="Ir direto para uma cena">
+      <button type="button" data-cena="1">Cena 1</button>
+      <button type="button" data-cena="2">Cena 2</button>
+    </div>
   </div>
 </main>
 
@@ -1945,8 +1954,8 @@ let BB = null;   // limites atuais (palco, paredes, chão da página)
 
 function ballBounds() {
   const sr = document.getElementById('stage').getBoundingClientRect();
-  const br = btn.getBoundingClientRect();
-  const groundPx = Math.min(br.bottom + 64, window.innerHeight - 18 - BALL_R * P);
+  const br = document.getElementById('cenas').getBoundingClientRect();   // o chão fica abaixo dos botões das cenas
+  const groundPx = Math.min(br.bottom + 44, window.innerHeight - 18 - BALL_R * P);
   return {
     sr,
     xmin: -sr.left / P + BALL_R,
@@ -2665,7 +2674,7 @@ function stopAmbience() {
   }, (AMB_FADE_OUT + .5) * 1000);
 }
 ['pointerup', 'click', 'keydown'].forEach(ev => document.addEventListener(ev, e => {
-  if (e.target && e.target.closest && e.target.closest('#startBtn')) return;   // apertar Iniciar não liga o ambiente
+  if (e.target && e.target.closest && e.target.closest('#startBtn, #cenas')) return;   // apertar Iniciar não liga o ambiente
   ensureAudio();
   startAmbience();
 }, { passive: true }));
@@ -4703,6 +4712,19 @@ if (/[?&]teste\b/.test(location.search)) {
     return { b64: btoa(s), sr: b.sampleRate };
   };
 }
+
+/* botões "Cena 1" / "Cena 2" da tela inicial: vão direto para a cena */
+document.getElementById('cenas').addEventListener('click', async e => {
+  const b = e.target.closest('button'); if (!b || started) return;
+  const n = b.dataset.cena;
+  started = true; btn.disabled = true;
+  reg(`Escolheu "Cena ${n}" na tela inicial`, n === '1' ? 'Cena 1 (Como tudo começou...)' : 'Cena 2: rua');
+  ensureAudio(); hideBall(); stopAmbience(); freezeCats();
+  if (n === '1') prepareFilm(); else s2Prepare();
+  document.getElementById('intro').classList.add('hidden');
+  await wait(700);
+  if (n === '1') startFilm(0, 2); else startScene2(2);
+});
 
 document.getElementById('again').addEventListener('click', () => { try { sessionStorage.setItem('hi_denovo', '1'); } catch (e) {} location.reload(); });
 
