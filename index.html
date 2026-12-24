@@ -102,11 +102,15 @@
   #cenas{position:absolute;top:calc(100% + 94px);left:0;right:0;display:flex;justify-content:center;gap:12px}   /* pequenos, abaixo da bolinha */
   #cenas button{position:relative;border:0;border-radius:999px;background:#C6613F;color:#fff;font:inherit;font-size:13px;line-height:1;padding:8px 16px;cursor:pointer}
   #cenas button::after{content:"";position:absolute;inset:-8px -6px}   /* área de toque maior que o desenho */
+  #cenas button[data-cena='1']::before,#cenas button[data-cena='2']::before{content:"";position:absolute;left:50%;bottom:100%;transform:translateX(-50%);pointer-events:none;background:center bottom/contain no-repeat}
+  #cenas button[data-cena='1']::before{width:39px;height:30px;margin-bottom:-1px;background-image:var(--filhote)}   /* gato filhote */
+  #cenas button[data-cena='2']::before{width:37px;height:20px;margin-bottom:-1px;background-image:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 26 14' shape-rendering='crispEdges'><rect x='1' y='1' width='24' height='8' fill='%23b9794a'/><rect x='0' y='3' width='26' height='6' fill='%23b9794a'/><rect x='1' y='1' width='24' height='1' fill='%23d79a66'/><rect x='0' y='9' width='26' height='4' fill='%237d4a2e'/><rect x='0' y='9' width='26' height='1' fill='%2394593a'/><rect x='2' y='13' width='3' height='1' fill='%233a2318'/><rect x='21' y='13' width='3' height='1' fill='%233a2318'/><rect x='5' y='1' width='9' height='7' fill='%23121115'/><rect x='3' y='2' width='13' height='5' fill='%23121115'/><rect x='2' y='3' width='15' height='3' fill='%23121115'/><rect x='5' y='2' width='4' height='1' fill='%234a4a55'/><rect x='10' y='6' width='4' height='1' fill='%234a4a55'/><rect x='7' y='3' width='5' height='3' fill='%23e0473c'/><rect x='9' y='4' width='1' height='1' fill='%23fff3e0'/><rect x='21' y='2' width='3' height='2' fill='%238f8f9b'/><rect x='21' y='4' width='1' height='2' fill='%23eeeef4'/><rect x='20' y='5' width='1' height='1' fill='%23eeeef4'/><rect x='18' y='6' width='2' height='1' fill='%23eeeef4'/><rect x='15' y='6' width='3' height='1' fill='%23ffffff'/><rect x='20' y='10' width='2' height='2' fill='%23f0dfb4'/><rect x='23' y='10' width='2' height='2' fill='%23f0dfb4'/><rect x='2' y='11' width='1' height='1' fill='%234f2d1b'/><rect x='4' y='11' width='1' height='1' fill='%234f2d1b'/><rect x='6' y='11' width='1' height='1' fill='%234f2d1b'/><rect x='8' y='11' width='1' height='1' fill='%234f2d1b'/><rect x='10' y='11' width='1' height='1' fill='%234f2d1b'/><rect x='12' y='11' width='1' height='1' fill='%234f2d1b'/></svg>")}   /* vitrola */
   #cenas button[data-cena='3']::before{content:"";position:absolute;right:-9px;top:-14px;width:28px;height:21px;pointer-events:none;
     background:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='3 0 16 12' shape-rendering='crispEdges'><rect x='4' y='8' width='11' height='3' fill='%23f7f4ee'/><rect x='5' y='5' width='9' height='3' fill='%23d12c3b'/><rect x='6' y='3' width='8' height='2' fill='%23d12c3b'/><rect x='8' y='1' width='7' height='2' fill='%23d12c3b'/><rect x='13' y='2' width='3' height='2' fill='%23d12c3b'/><rect x='15' y='3' width='2' height='3' fill='%23d12c3b'/><rect x='5' y='7' width='3' height='1' fill='%23a51f2d'/><rect x='6' y='5' width='2' height='1' fill='%23a51f2d'/><rect x='15' y='6' width='3' height='3' fill='%23ffffff'/><rect x='4' y='10' width='11' height='1' fill='%23d9d4ca'/></svg>") center/contain no-repeat;transform:rotate(24deg)}   /* gorro de Papai Noel */
   #cenas button:active{background:var(--btn-press)}
   #cenas button:focus-visible{outline:2px solid #fff;outline-offset:2px}
-  @media (max-height:540px) and (orientation:landscape){#cenas{top:auto;bottom:0;left:calc(100% + 14px);right:auto;flex-direction:column;gap:10px;white-space:nowrap}}
+  @media (max-height:540px) and (orientation:landscape){#cenas{top:auto;bottom:0;left:calc(100% + 14px);right:auto;flex-direction:column;gap:10px;white-space:nowrap}
+    #cenas button[data-cena='1']::before,#cenas button[data-cena='2']::before{left:calc(100% + 6px);bottom:3px;transform:none}}
   #startBtn:active{background:var(--btn-press);transform:scale(.98)}
   #startBtn:focus-visible{outline:2px solid #fff;outline-offset:3px}
 
@@ -2996,6 +3000,7 @@ const PAL_FILHOTE = {
   W: '#857761', w: '#5f5444', F: '#6a5e4c', I: '#c9a597', N: '#da836b', P: '#a3967c',
   G: '#b5ba5e', K: '#15110d', S: '#3b3229', O: '#0b0a09', H: '#626a78', E: '#fbf7e8',
 };
+{ const c = mkCv(K_W * 4, 80); drawKitten(c.getContext('2d'), 4, { eyes: 'front', pal: PAL_FILHOTE, tabby: true, noCollar: true }); document.getElementById('cenas').style.setProperty('--filhote', `url(${c.toDataURL()})`); }   // filhote em cima do botão Cena 1
 function bigKitten(x, y, s, st, flip = false) {   // x,y = canto superior esquerdo do sprite (26 x 20)
   const [sx, sy] = wf(x, y);
   fx.save();
@@ -4873,23 +4878,23 @@ const SET_MESA = makeSet(RN_W, 192, (r0) => {
   [27, 37, 48, 59, 73].forEach(a => { r(a, 126, 1, 3, '#f6e3a4'); r(a + 1, 126, 1, 3, '#f6e3a4'); r(a, 129, 1, 2, '#e8eef2'); });
   [34, 60].forEach(a => { r(a, 119, 2, 8, '#fbf5ea'); });   // velas
 });
-const NTREE = makeSet(64, 100, (r, x) => {            // árvore de Natal
-  r(29, 90, 6, 10, '#5b3a28'); r(24, 95, 16, 5, '#a8322f'); r(24, 95, 16, 1, '#d8b45a');
+const NTREE = makeSet(46, 62, (r) => {            // árvore de Natal (cerca de duas pessoas e meia de altura)
+  r(21, 55, 4, 7, '#5b3a28'); r(17, 58, 12, 4, '#a8322f'); r(17, 58, 12, 1, '#d8b45a');
   const q = rng(23);
-  [[14, 30, 13], [28, 50, 20], [44, 70, 26], [62, 92, 31]].forEach(([y0, y1, w], i) => {
-    for (let y = y0 - 6; y < y1; y++) { const u = (y - y0 + 6) / (y1 - y0 + 6), ww = Math.round(w * u) + (y % 3 === 0 ? 1 : 0); r(32 - ww, y, ww * 2, 1, ['#1f5a38', '#23643f'][y % 2]); r(32 - ww + 2, y, Math.max(1, Math.round(ww * 1.1)), 1, '#2f7a4d'); if (y > y1 - 3) r(32 - ww, y, ww * 2, 1, '#174a2d'); }
-    for (let k = 0; k < w; k++) { const u = q(), a = Math.round(w * (1 - u) * 1.7 - w * .85 * (1 - u) * 1), y = Math.round(y1 - 4 - u * (y1 - y0)); r(32 + (q() < .5 ? -1 : 1) * Math.abs(Math.round(a * .8)), y, 2, 1, '#4a9b63'); }
+  [[5, 19, 9], [13, 32, 14], [25, 45, 18], [37, 57, 22]].forEach(([y0, y1, w]) => {
+    for (let y = y0; y < y1; y++) { const u = (y - y0 + 1) / (y1 - y0), ww = Math.max(1, Math.round(w * u)); r(23 - ww, y, ww * 2, 1, ['#1f5a38', '#23643f'][y % 2]); r(23 - ww + 1, y, Math.max(1, Math.round(ww * 1.1)), 1, '#2f7a4d'); if (y > y1 - 3) r(23 - ww, y, ww * 2, 1, '#174a2d'); }
+    for (let k = 0; k < w; k++) { const u = q(), y = Math.round(y0 + 2 + u * (y1 - y0 - 5)), a = Math.round(w * (y - y0) / (y1 - y0) * .8 * q()); r(23 + (q() < .5 ? -1 : 1) * a, y, 2, 1, '#4a9b63'); }
   });
 });
-const TREE_BALLS = [[30, 22, 0], [36, 27, 1], [24, 38, 2], [40, 42, 3], [32, 46, 0], [16, 58, 1], [28, 60, 3], [42, 62, 2], [48, 66, 0], [10, 80, 3], [22, 78, 0], [34, 82, 1], [46, 80, 3], [54, 86, 2], [16, 88, 2], [40, 74, 0], [28, 88, 3]];
+const TREE_BALLS = [[21, 13, 0], [25, 18, 1], [17, 25, 2], [27, 28, 3], [22, 32, 0], [12, 39, 1], [20, 41, 3], [30, 40, 2], [35, 43, 0], [7, 53, 3], [15, 51, 0], [24, 49, 1], [33, 52, 3], [38, 54, 2], [21, 54, 2]];
 const BLINK = ['#ff5a5a', '#ffd75a', '#5fd0ff', '#6de07a', '#ff8ad8'];
 function nTree(t) {
-  const X = TREE.x - 32, Y = TREE.y - 98; fx.drawImage(NTREE, ...wf(X, Y).map(Math.round), 64 * cam.z, 100 * cam.z);
-  for (let i = 0; i < 4; i++) for (let k = 0; k <= 10; k++) {                              // pisca-pisca em curva
-    const y = 26 + i * 18, w = 7 + i * 6.5, u = k / 10, on = (Math.floor(t * 2.2) + k + i) % 3; fpx(Math.round(X + 32 - w + 2 * w * u), Math.round(Y + y + 5 * Math.sin(u * Math.PI) + u * 3), 1, 1, on ? BLINK[(k + i) % 5] : '#7a5a3a');
+  const X = TREE.x - 23, Y = TREE.y - 60; fx.drawImage(NTREE, ...wf(X, Y).map(Math.round), 46 * cam.z, 62 * cam.z);
+  for (let i = 0; i < 4; i++) for (let k = 0; k <= 8; k++) {                               // pisca-pisca em curva
+    const y = 14 + i * 11.5, w = 4 + i * 4.6, u = k / 8, on = (Math.floor(t * 2.2) + k + i) % 3; if (i === 0 && k % 2) continue; fpx(Math.round(X + 23 - w + 2 * w * u), Math.round(Y + y + 3 * Math.sin(u * Math.PI) + u * 2), 1, 1, on ? BLINK[(k + i) % 5] : '#7a5a3a');
   }
-  for (const [a, b, c] of TREE_BALLS) { fpx(X + a, Y + b, 3, 3, ['#d8323f', '#e8b53a', '#3f87d0', '#efe6da'][c]); fpx(X + a, Y + b, 1, 1, '#fff'); }
-  const s = Math.floor(t * 2) % 2; fpx(X + 30, Y + 2, 4, 8, '#ffd84f'); fpx(X + 27, Y + 4, 10, 3, '#ffd84f'); fpx(X + 31, Y + 3, 2, 5, s ? '#fff7c9' : '#ffe98a');
+  for (const [a, b, c] of TREE_BALLS) { fpx(X + a, Y + b, 2, 2, ['#d8323f', '#e8b53a', '#3f87d0', '#efe6da'][c]); fpx(X + a, Y + b, 1, 1, '#fff'); }
+  const s = Math.floor(t * 2) % 2; fpx(X + 22, Y - 1, 2, 7, '#ffd84f'); fpx(X + 20, Y + 1, 6, 2, '#ffd84f'); fpx(X + 21, Y + 3, 4, 1, '#ffd84f'); fpx(X + 22, Y + 1, 2, 2, s ? '#fff7c9' : '#ffe98a');
 }
 function nLights(x0, x1, y, sag, n, t) {               // varal de luzinhas
   for (let x = x0; x <= x1; x++) { const u = ((x - x0) % n) / n; fpx(x, Math.round(y + sag * 4 * u * (1 - u)), 1, 1, '#2c4a36'); if ((x - x0) % 6 === 3) { const i = (x - x0 - 3) / 6, on = (Math.floor(t * 2) + i) % 3 !== 0; fpx(x, Math.round(y + sag * 4 * u * (1 - u)) + 1, 2, 2, on ? BLINK[i % 5] : '#5a4a44'); } }
@@ -4949,7 +4954,7 @@ function sala3(t) {
   [[24, '#8a8078', '#a9a098', '#7a3450', '#5f2840', { bun: 1 }], [43, '#33231b', '#4d382c', '#2f5d86', '#244868', {}], [62, '#4a3022', '#6b4934', '#c9b458', '#a8943f', { long: 1 }], [81, '#241812', '#3e2c22', '#b0483a', '#8d372c', { hat: 1 }]].forEach(([x, a, b, c, d, o], i) => {
     fpx(x - 6, 164, 12, 12, '#6b4530'); fpx(x - 6, 164, 12, 1, '#8a5f43'); fpx(x - 6, 176, 2, 10, '#53341f'); fpx(x + 4, 176, 2, 10, '#53341f'); relBack(R, x, 174 + sw(i) * (i % 2), a, b, c, d, o); fpx(x - 5, 169, 10, 2, '#6b4530'); fpx(x - 5, 173, 10, 2, '#6b4530'); });
   // luz quente da árvore e das velas
-  const [lx, ly] = wf(TREE.x, 105), z = cam.z;
+  const [lx, ly] = wf(TREE.x, 122), z = cam.z;
   lightPass('#d9c3cc', [lRadial(lx, ly, 74 * z, .9), lRadial(...wf(50, 134), 62 * z, .85)]);
   fx.globalCompositeOperation = 'lighter'; radialFill(fx, lx, ly, 46 * z, ['255,150,90', '255,190,110', '255,130,130'][Math.floor(t * 2) % 3], .13, .4); radialFill(fx, ...wf(48, 133), 34 * z, '255,180,90', .13, .4); fx.globalCompositeOperation = 'source-over';
 }
