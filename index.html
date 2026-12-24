@@ -99,12 +99,12 @@
     transition:background .2s ease,transform .15s ease,opacity .5s ease;
     transform-origin:50% 100%;
   }
-  #cenas{position:absolute;top:calc(100% + 100px);left:0;right:0;display:flex;justify-content:center;gap:6px}   /* discreto, abaixo da bolinha */
-  #cenas button{border:0;background:none;color:var(--txt);opacity:.38;font:inherit;font-size:13px;padding:11px 14px;cursor:pointer}
-  #cenas button:active{opacity:.8}
-  #cenas button:focus-visible{outline:1px solid #fff;outline-offset:-4px}
-  @media (hover:hover){#cenas button:hover{opacity:.7}}
-  @media (max-height:540px) and (orientation:landscape){#cenas{top:auto;bottom:0;left:calc(100% + 8px);right:auto;flex-direction:column;gap:0;white-space:nowrap}}
+  #cenas{position:absolute;top:calc(100% + 94px);left:0;right:0;display:flex;justify-content:center;gap:12px}   /* pequenos, abaixo da bolinha */
+  #cenas button{position:relative;border:0;border-radius:999px;background:#C6613F;color:#fff;font:inherit;font-size:13px;line-height:1;padding:8px 16px;cursor:pointer}
+  #cenas button::after{content:"";position:absolute;inset:-8px -6px}   /* área de toque maior que o desenho */
+  #cenas button:active{background:var(--btn-press)}
+  #cenas button:focus-visible{outline:2px solid #fff;outline-offset:2px}
+  @media (max-height:540px) and (orientation:landscape){#cenas{top:auto;bottom:0;left:calc(100% + 14px);right:auto;flex-direction:column;gap:10px;white-space:nowrap}}
   #startBtn:active{background:var(--btn-press);transform:scale(.98)}
   #startBtn:focus-visible{outline:2px solid #fff;outline-offset:3px}
 
